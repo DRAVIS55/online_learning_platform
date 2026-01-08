@@ -1,0 +1,4228 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Authentication Check -->
+<div id="auth-check">
+    <div class="auth-check-content">
+        <div class="loading-spinner"></div>
+        <h3>Loading Instructor Dashboard...</h3>
+        <p>Please wait while we verify your credentials</p>
+    </div>
+</div>
+
+<!-- Main Content (Hidden until auth check passes) -->
+<div id="main-content" style="display: none;">
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-chalkboard-teacher"></i>
+            <span>Instructor Dashboard</span>
+        </div>
+        <div class="user-menu">
+            <div class="notification-badge" id="notification-badge" onclick="openNotifications()">0</div>
+            <img src="{{ profile_picture|default:'/static/images/default-avatar.png' }}" 
+                 alt="Profile" 
+                 class="profile-avatar"
+                 onclick="toggleUserMenu()">
+            <div class="user-info">
+                <span>{{ user.username }}</span>
+                <small>{{ user_profile.role|title }}</small>
+            </div>
+            <div class="dropdown-menu" id="user-dropdown">
+                <a href="#" onclick="openProfile()"><i class="fas fa-user"></i> My Profile</a>
+                <a href="#" onclick="openSettings()"><i class="fas fa-cog"></i> Settings</a>
+                <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-tachometer-alt"></i> Dashboard</h3>
+            </div>
+            
+            <div class="sidebar-menu">
+                <a href="#" class="menu-item active" onclick="showTab('overview')">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('courses')">
+                    <i class="fas fa-book"></i>
+                    <span>My Courses</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('students')">
+                    <i class="fas fa-users"></i>
+                    <span>Students</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('content')">
+                    <i class="fas fa-file-upload"></i>
+                    <span>Upload Content</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('messages')">
+                    <i class="fas fa-comments"></i>
+                    <span>Messages</span>
+                    <span class="badge" id="message-badge">0</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('analytics')">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showTab('announcements')">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </a>
+                <a href="{% url 'logout' %}" class="menu-item">
+                    <i class="fas fa-power-off"></i>
+                    <span>LOG OUT</span>
+                </a>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="quick-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-book-open"></i>
+                        <div>
+                            <span id="courses-count">0</span>
+                            <small>Courses</small>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-user-graduate"></i>
+                        <div>
+                            <span id="students-count">0</span>
+                            <small>Students</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Tab Contents -->
+            <div id="tab-contents">
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-chart-line"></i> Dashboard Overview</h2>
+                        <div class="tab-actions">
+                            <button class="btn btn-primary" onclick="refreshDashboard()">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #6B46C1, #805AD5);">
+                                <i class="fas fa-book"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-courses">0</h3>
+                                <p>Total Courses</p>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #38A169, #48BB78);">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-students">0</h3>
+                                <p>Total Students</p>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #D69E2E, #ECC94B);">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="total-content">0</h3>
+                                <p>Course Content</p>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, #E53E3E, #FC8181);">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="avg-rating">0.0</h3>
+                                <p>Avg Rating</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activity -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3><i class="fas fa-history"></i> Recent Activity</h3>
+                        </div>
+                        <div class="activity-list" id="recent-activity">
+                            <div class="empty-state">
+                                <i class="fas fa-clock"></i>
+                                <p>Loading recent activity...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                        </div>
+                        <div class="quick-actions-grid">
+                            <button class="quick-action-btn" onclick="showTab('content')">
+                                <i class="fas fa-file-upload"></i>
+                                <span>Upload Content</span>
+                            </button>
+                            <button class="quick-action-btn" onclick="createNewCourse()">
+                                <i class="fas fa-plus-circle"></i>
+                                <span>Create Course</span>
+                            </button>
+                            <button class="quick-action-btn" onclick="showTab('announcements')">
+                                <i class="fas fa-bullhorn"></i>
+                                <span>Post Announcement</span>
+                            </button>
+                            <button class="quick-action-btn" onclick="newMessage()">
+                                <i class="fas fa-envelope"></i>
+                                <span>Send Message</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Courses Tab -->
+                <div id="courses-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-book"></i> My Courses</h2>
+                        <div class="tab-actions">
+                            <button class="btn btn-primary" onclick="createNewCourse()">
+                                <i class="fas fa-plus"></i> New Course
+                            </button>
+                            <button class="btn btn-secondary" onclick="loadCourses()">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Course Management -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3>Course Management</h3>
+                            <div class="search-box">
+                                <input type="text" id="course-search" placeholder="Search courses..." 
+                                       onkeyup="searchCourses()">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="courses-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Category</th>
+                                        <th>Level</th>
+                                        <th>Students</th>
+                                        <th>Rating</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="courses-table-body">
+                                    <tr><td colspan="7" class="text-center">Loading courses...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="pagination" id="courses-pagination"></div>
+                    </div>
+                    
+                    <!-- Course Content Management -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3>Course Content Management</h3>
+                            <select id="course-selector" onchange="loadCourseContent(this.value)">
+                                <option value="">Select a course to manage content</option>
+                            </select>
+                        </div>
+                        
+                        <div id="course-content-section" style="display: none;">
+                            <div class="content-actions">
+                                <button class="btn btn-primary" onclick="addCourseContent()">
+                                    <i class="fas fa-plus"></i> Add Content
+                                </button>
+                                <button class="btn btn-secondary" onclick="reorderContent()">
+                                    <i class="fas fa-sort"></i> Reorder
+                                </button>
+                            </div>
+                            
+                            <div class="content-list" id="course-content-list">
+                                <div class="empty-state">
+                                    <i class="fas fa-book-open"></i>
+                                    <p>Select a course to view content</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Tab -->
+                <div id="students-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-users"></i> Student Management</h2>
+                        <div class="tab-actions">
+                            <button class="btn btn-primary" onclick="allocateStudents()">
+                                <i class="fas fa-user-plus"></i> Allocate Students
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportStudentData()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Student Filters -->
+                    <div class="section-card">
+                        <div class="filters-row">
+                            <select id="student-course-filter" onchange="filterStudents()">
+                                <option value="">All Courses</option>
+                            </select>
+                            <select id="student-status-filter" onchange="filterStudents()">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="completed">Completed</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                            <div class="search-box">
+                                <input type="text" id="student-search" placeholder="Search students..." 
+                                       onkeyup="searchStudents()">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="students-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Email</th>
+                                        <th>Course</th>
+                                        <th>Enrolled</th>
+                                        <th>Progress</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="students-table-body">
+                                    <tr><td colspan="7" class="text-center">Loading students...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="pagination" id="students-pagination"></div>
+                    </div>
+                    
+                    <!-- Student Progress Analytics -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3>Student Progress Analytics</h3>
+                        </div>
+                        <div class="analytics-charts">
+                            <div class="chart-container">
+                                <canvas id="progress-chart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="completion-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Upload Tab -->
+                <div id="content-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-file-upload"></i> Upload Course Content</h2>
+                    </div>
+                    
+                    <!-- Content Upload Form -->
+                    <div class="section-card">
+                        <form id="content-upload-form" enctype="multipart/form-data">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="upload-course">Select Course *</label>
+                                    <select id="upload-course" required>
+                                        <option value="">Choose a course</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="content-type">Content Type *</label>
+                                    <select id="content-type" required onchange="toggleUrlField()">
+                                        <option value="video">Video</option>
+                                        <option value="document">Document</option>
+                                        <option value="quiz">Quiz</option>
+                                        <option value="assignment">Assignment</option>
+                                        <option value="article">Article</option>
+                                        <option value="link">External Link</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="content-title">Title *</label>
+                                <input type="text" id="content-title" required 
+                                       placeholder="Enter content title">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="content-description">Description</label>
+                                <textarea id="content-description" rows="3" 
+                                          placeholder="Enter content description"></textarea>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="content-order">Order *</label>
+                                    <input type="number" id="content-order" required 
+                                           min="0" value="0" placeholder="Display order">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="content-duration">Duration</label>
+                                    <input type="text" id="content-duration" 
+                                           placeholder="e.g., 45 min">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group" id="file-field">
+                                <label for="content-file">File *</label>
+                                <input type="file" id="content-file" 
+                                       accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.mp4,.avi,.mov,.ppt,.pptx,.zip,.mp3,.wav">
+                                <small class="help-text">
+                                    Supported formats: PDF, DOC, TXT, JPG, PNG, MP4, PPT, ZIP, MP3
+                                </small>
+                            </div>
+                            
+                            <div class="form-group" id="url-field" style="display: none;">
+                                <label for="content-url">URL *</label>
+                                <input type="url" id="content-url" 
+                                       placeholder="https://example.com">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="content-required" checked>
+                                    <span>Required content (students must complete)</span>
+                                </label>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="clearUploadForm()">
+                                    Clear
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-upload"></i> Upload Content
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Recent Uploads -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3>Recent Uploads</h3>
+                            <button class="btn btn-secondary" onclick="loadRecentUploads()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                        <div class="uploads-list" id="recent-uploads">
+                            <div class="empty-state">
+                                <i class="fas fa-upload"></i>
+                                <p>No recent uploads</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages Tab -->
+                <div id="messages-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-comments"></i> Messages</h2>
+                        <div class="tab-actions">
+                            <button class="btn btn-primary" onclick="newMessage()">
+                                <i class="fas fa-plus"></i> New Message
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="messages-container">
+                        <!-- Message List -->
+                        <div class="message-list-section">
+                            <div class="message-list-header">
+                                <h3>Conversations</h3>
+                                <select id="message-filter" onchange="filterMessages()">
+                                    <option value="all">All Messages</option>
+                                    <option value="unread">Unread</option>
+                                    <option value="sent">Sent</option>
+                                    <option value="received">Received</option>
+                                </select>
+                            </div>
+                            <div class="message-list" id="message-list">
+                                <div class="empty-state">
+                                    <i class="fas fa-comments"></i>
+                                    <p>Loading messages...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Message Content -->
+                        <div class="message-content-section">
+                            <div class="message-content-header" id="message-header"></div>
+                            <div class="message-content" id="message-content">
+                                <div class="empty-state">
+                                    <i class="fas fa-comments"></i>
+                                    <h4>Select a conversation</h4>
+                                    <p>Choose a conversation from the list to view messages</p>
+                                </div>
+                            </div>
+                            <div class="message-input-section" id="message-input-section" style="display: none;">
+                                <textarea id="message-input" placeholder="Type your message here..." 
+                                          rows="3"></textarea>
+                                <div class="message-actions">
+                                    <button class="btn btn-secondary" onclick="clearMessageInput()">
+                                        Clear
+                                    </button>
+                                    <button class="btn btn-primary" onclick="sendMessage()">
+                                        <i class="fas fa-paper-plane"></i> Send
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Tab -->
+                <div id="analytics-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-chart-bar"></i> Analytics</h2>
+                        <div class="tab-actions">
+                            <select id="analytics-period" onchange="loadAnalytics()">
+                                <option value="7days">Last 7 Days</option>
+                                <option value="30days">Last 30 Days</option>
+                                <option value="90days">Last 90 Days</option>
+                                <option value="year">This Year</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Key Metrics -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <h4>Course Enrollment Rate</h4>
+                            <div class="metric-value" id="enrollment-rate">0%</div>
+                            <div class="metric-change" id="enrollment-trend">
+                                <i class="fas fa-arrow-up"></i> 0%
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Completion Rate</h4>
+                            <div class="metric-value" id="completion-rate">0%</div>
+                            <div class="metric-change" id="completion-trend">
+                                <i class="fas fa-arrow-up"></i> 0%
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Avg. Student Progress</h4>
+                            <div class="metric-value" id="avg-progress">0%</div>
+                            <div class="metric-change" id="progress-trend">
+                                <i class="fas fa-arrow-up"></i> 0%
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Student Satisfaction</h4>
+                            <div class="metric-value" id="satisfaction-score">0.0</div>
+                            <div class="metric-change" id="satisfaction-trend">
+                                <i class="fas fa-arrow-up"></i> 0%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h4>Enrollment Trends</h4>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="enrollment-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h4>Course Performance</h4>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="performance-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h4>Student Activity</h4>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="activity-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h4>Content Engagement</h4>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="engagement-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Announcements Tab -->
+                <div id="announcements-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-bullhorn"></i> Announcements</h2>
+                        <div class="tab-actions">
+                            <button class="btn btn-primary" onclick="createAnnouncement()">
+                                <i class="fas fa-plus"></i> New Announcement
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Create Announcement -->
+                    <div class="section-card">
+                        <form id="announcement-form">
+                            <div class="form-group">
+                                <label for="announcement-title">Title *</label>
+                                <input type="text" id="announcement-title" required 
+                                       placeholder="Enter announcement title">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="announcement-message">Message *</label>
+                                <textarea id="announcement-message" rows="4" required 
+                                          placeholder="Enter announcement message"></textarea>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="announcement-course">Target Course</label>
+                                    <select id="announcement-course">
+                                        <option value="">All Courses</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="announcement-priority">Priority</label>
+                                    <select id="announcement-priority">
+                                        <option value="normal">Normal</option>
+                                        <option value="high">High</option>
+                                        <option value="urgent">Urgent</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="clearAnnouncementForm()">
+                                    Clear
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane"></i> Publish Announcement
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Recent Announcements -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3>Recent Announcements</h3>
+                            <button class="btn btn-secondary" onclick="loadAnnouncements()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                        <div class="announcements-list" id="announcements-list">
+                            <div class="empty-state">
+                                <i class="fas fa-bullhorn"></i>
+                                <p>No announcements yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="create-course-modal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <span class="close-modal" onclick="closeModal('create-course-modal')">&times;</span>
+        <h3><i class="fas fa-plus-circle"></i> Create New Course</h3>
+        <form id="create-course-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="course-title">Course Title *</label>
+                    <input type="text" id="course-title" required 
+                           placeholder="Enter course title">
+                </div>
+                <div class="form-group">
+                    <label for="course-category">Category *</label>
+                    <input type="text" id="course-category" required 
+                           placeholder="e.g., Data Science, Programming">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="course-description">Description *</label>
+                <textarea id="course-description" rows="3" required 
+                          placeholder="Enter course description"></textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="course-level">Level *</label>
+                    <select id="course-level" required>
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="course-duration">Duration</label>
+                    <input type="text" id="course-duration" 
+                           placeholder="e.g., 8 weeks">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="course-price">Price (KES)</label>
+                    <input type="number" id="course-price" 
+                           step="0.01" min="0" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="course-thumbnail">Thumbnail</label>
+                    <input type="file" id="course-thumbnail" accept="image/*">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="course-prerequisites">Prerequisites</label>
+                <textarea id="course-prerequisites" rows="2" 
+                          placeholder="List any prerequisites"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="course-objectives">Learning Objectives</label>
+                <textarea id="course-objectives" rows="2" 
+                          placeholder="List learning objectives"></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('create-course-modal')">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    Create Course
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="edit-course-modal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <span class="close-modal" onclick="closeModal('edit-course-modal')">&times;</span>
+        <h3><i class="fas fa-edit"></i> Edit Course</h3>
+        <form id="edit-course-form">
+            <input type="hidden" id="edit-course-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="edit-course-title">Course Title *</label>
+                    <input type="text" id="edit-course-title" required placeholder="Enter course title">
+                </div>
+                <div class="form-group">
+                    <label for="edit-course-category">Category *</label>
+                    <input type="text" id="edit-course-category" required placeholder="e.g., Data Science">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-course-description">Description *</label>
+                <textarea id="edit-course-description" rows="3" required></textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="edit-course-level">Level *</label>
+                                    <select id="edit-course-level" required>
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-course-duration">Duration</label>
+                    <input type="text" id="edit-course-duration" placeholder="e.g., 8 weeks">
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('edit-course-modal')">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">Update Course</button>
+                <button type="button" class="btn btn-danger" onclick="deleteCourse()">
+                    Delete Course
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="allocate-students-modal" class="modal">
+    <div class="modal-content" style="max-width: 800px;">
+        <span class="close-modal" onclick="closeModal('allocate-students-modal')">&times;</span>
+        <h3><i class="fas fa-user-plus"></i> Allocate Students to Course</h3>
+        <div class="modal-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="allocate-course">Select Course *</label>
+                    <select id="allocate-course" required onchange="loadAvailableStudents()">
+                        <option value="">Choose a course</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="students-selection">
+                <div class="available-students">
+                    <h4>Available Students</h4>
+                    <div class="search-box">
+                        <input type="text" id="student-search-modal" placeholder="Search students..." onkeyup="searchAvailableStudents()">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="students-list" id="available-students-list">
+                        <div class="empty-state">
+                            <i class="fas fa-users"></i>
+                            <p>Select a course first</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="selection-actions">
+                    <button class="btn btn-primary" onclick="addSelectedStudents()">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="btn btn-secondary" onclick="removeSelectedStudents()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+                
+                <div class="selected-students">
+                    <h4>Selected Students</h4>
+                    <div class="students-list" id="selected-students-list">
+                        <div class="empty-state">
+                            <i class="fas fa-user-plus"></i>
+                            <p>No students selected</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('allocate-students-modal')">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="allocateSelectedStudents()">
+                    Allocate Students
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NEW MESSAGE MODAL -->
+<div id="new-message-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-modal" onclick="closeModal('new-message-modal')">&times;</span>
+        <h3><i class="fas fa-envelope"></i> New Message</h3>
+        <form id="new-message-form">
+            <div class="form-group">
+                <label for="recipient-select">Recipient *</label>
+                <select id="recipient-select" required>
+                    <option value="">Select recipient</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="message-subject">Subject</label>
+                <input type="text" id="message-subject" 
+                       placeholder="Message subject (optional)">
+            </div>
+            <div class="form-group">
+                <label for="message-content">Message *</label>
+                <textarea id="message-content" rows="4" required 
+                          placeholder="Type your message here..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" 
+                        onclick="closeModal('new-message-modal')">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Send Message
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MESSAGE STUDENT MODAL -->
+<div id="message-student-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-modal" onclick="closeModal('message-student-modal')">&times;</span>
+        <h3><i class="fas fa-envelope"></i> Message Student</h3>
+        <form id="message-student-form">
+            <input type="hidden" id="student-recipient-id" value="">
+            <div class="form-group">
+                <label>Recipient</label>
+                <input type="text" id="student-recipient-name" disabled>
+            </div>
+            <div class="form-group">
+                <label for="student-message-subject">Subject</label>
+                <input type="text" id="student-message-subject" 
+                       placeholder="Message subject (optional)">
+            </div>
+            <div class="form-group">
+                <label for="student-message-content">Message *</label>
+                <textarea id="student-message-content" rows="4" required 
+                          placeholder="Type your message here..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" 
+                        onclick="closeModal('message-student-modal')">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Send Message
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="profile-modal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-modal" onclick="closeModal('profile-modal')">&times;</span>
+        <h3><i class="fas fa-user"></i> My Profile</h3>
+        <div id="profile-form-container">
+            <!-- Profile form will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<div id="settings-modal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-modal" onclick="closeModal('settings-modal')">&times;</span>
+        <h3><i class="fas fa-cog"></i> Settings</h3>
+        <div id="settings-form-container">
+            <!-- Settings form will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<div id="notifications-modal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-modal" onclick="closeModal('notifications-modal')">&times;</span>
+        <h3><i class="fas fa-bell"></i> Notifications</h3>
+        <div class="notifications-list" id="notifications-list">
+            <div class="empty-state">
+                <i class="fas fa-bell"></i>
+                <p>No notifications</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Instructor Dashboard Specific Styles */
+    
+    :root {
+        --sidebar-width: 280px;
+        --primary-color: #6B46C1;
+        --secondary-color: #805AD5;
+        --accent-color: #9F7AEA;
+        --success-color: #38A169;
+        --warning-color: #D69E2E;
+        --danger-color: #E53E3E;
+        --dark-color: #2D3748;
+        --light-color: #F7FAFC;
+        --purple-light: #E9D8FD;
+        --purple-dark: #553C9A;
+    }
+    
+    .navbar {
+        background: linear-gradient(135deg, var(--primary-color), var(--purple-dark));
+        color: white;
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 20px rgba(107, 70, 193, 0.2);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+    }
+    
+    .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    
+    .logo i {
+        font-size: 2rem;
+        color: #E9D8FD;
+    }
+    
+    .user-menu {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+    }
+    
+    .profile-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid white;
+        cursor: pointer;
+    }
+    
+    .user-info {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .user-info span {
+        font-weight: 600;
+    }
+    
+    .user-info small {
+        font-size: 0.8rem;
+        opacity: 0.8;
+    }
+    
+    .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        padding: 0.5rem;
+        min-width: 200px;
+        display: none;
+        z-index: 1000;
+    }
+    
+    .dropdown-menu.show {
+        display: block;
+    }
+    
+    .dropdown-menu a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0.75rem 1rem;
+        color: var(--dark-color);
+        text-decoration: none;
+        border-radius: 4px;
+        transition: background 0.2s;
+    }
+    
+    .dropdown-menu a:hover {
+        background: var(--purple-light);
+    }
+    
+    .notification-badge {
+        background: var(--danger-color);
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .container {
+        display: flex;
+        min-height: calc(100vh - 70px);
+    }
+    
+    .sidebar {
+        width: var(--sidebar-width);
+        background: white;
+        border-right: 1px solid #E2E8F0;
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 70px);
+    }
+    
+    .sidebar-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    
+    .sidebar-menu {
+        flex: 1;
+        padding: 1rem 0;
+    }
+    
+    .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0.85rem 1.5rem;
+        color: var(--dark-color);
+        text-decoration: none;
+        transition: all 0.3s;
+        border-left: 3px solid transparent;
+    }
+    
+    .menu-item:hover {
+        background: var(--purple-light);
+        color: var(--primary-color);
+    }
+    
+    .menu-item.active {
+        background: linear-gradient(90deg, var(--purple-light), transparent);
+        color: var(--primary-color);
+        border-left-color: var(--primary-color);
+        font-weight: 600;
+    }
+    
+    .menu-item .badge {
+        margin-left: auto;
+        background: var(--danger-color);
+        color: white;
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        min-width: 20px;
+        text-align: center;
+    }
+    
+    .sidebar-footer {
+        padding: 1.5rem;
+        border-top: 1px solid #E2E8F0;
+    }
+    
+    .quick-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+    
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .stat-item i {
+        font-size: 1.5rem;
+        color: var(--primary-color);
+    }
+    
+    .stat-item span {
+        font-size: 1.25rem;
+        font-weight: 600;
+        display: block;
+    }
+    
+    .stat-item small {
+        font-size: 0.8rem;
+        color: #718096;
+    }
+    
+    .main-content {
+        flex: 1;
+        padding: 2rem;
+        overflow-y: auto;
+        background: #F8F9FA;
+        height: calc(100vh - 70px);
+    }
+    
+    .tab-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+    
+    .tab-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--dark-color);
+    }
+    
+    .tab-actions {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+        border: 1px solid #E2E8F0;
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+    
+    .stat-info h3 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: var(--dark-color);
+    }
+    
+    .stat-info p {
+        color: #718096;
+        font-size: 0.9rem;
+    }
+    
+    /* Section Cards */
+    .section-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+        border: 1px solid #E2E8F0;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    
+    .section-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--dark-color);
+    }
+    
+    .search-box {
+        position: relative;
+        width: 300px;
+    }
+    
+    .search-box input {
+        width: 100%;
+        padding: 0.75rem 1rem 0.75rem 2.5rem;
+        border: 1px solid #CBD5E0;
+        border-radius: 8px;
+        font-size: 0.9rem;
+    }
+    
+    .search-box i {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #A0AEC0;
+    }
+    
+    /* Activity List */
+    .activity-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .activity-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 8px;
+        background: #FAF5FF;
+        border-left: 3px solid var(--primary-color);
+    }
+    
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--primary-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .activity-content {
+        flex: 1;
+    }
+    
+    .activity-content p {
+        margin: 0;
+        color: var(--dark-color);
+    }
+    
+    .activity-time {
+        font-size: 0.8rem;
+        color: #718096;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #718096;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        color: #CBD5E0;
+    }
+    
+    /* Quick Actions */
+    .quick-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .quick-action-btn {
+        background: white;
+        border: 2px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        transition: all 0.3s;
+        cursor: pointer;
+        border: none;
+        outline: none;
+    }
+    
+    .quick-action-btn:hover {
+        border-color: var(--primary-color);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(107, 70, 193, 0.15);
+    }
+    
+    .quick-action-btn i {
+        font-size: 2rem;
+        color: var(--primary-color);
+    }
+    
+    .quick-action-btn span {
+        font-weight: 600;
+        color: var(--dark-color);
+    }
+    
+    /* Data Tables */
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    
+    .data-table th {
+        background: #FAF5FF;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--dark-color);
+        border-bottom: 2px solid #E2E8F0;
+    }
+    
+    .data-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #E2E8F0;
+        vertical-align: middle;
+    }
+    
+    .data-table tr:hover {
+        background: #FAF5FF;
+    }
+    
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        display: inline-block;
+    }
+    
+    .status-active {
+        background: #C6F6D5;
+        color: #22543D;
+    }
+    
+    .status-inactive {
+        background: #FED7D7;
+        color: #742A2A;
+    }
+    
+    .status-completed {
+        background: #BEE3F8;
+        color: #2A4365;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .btn-sm {
+        padding: 0.35rem 0.75rem;
+        font-size: 0.875rem;
+    }
+    
+    /* Forms */
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: var(--dark-color);
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid #CBD5E0;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
+    }
+    
+    .help-text {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.85rem;
+        color: #718096;
+    }
+    
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+    
+    /* Messages Layout */
+    .messages-container {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 2rem;
+        height: 70vh;
+    }
+    
+    .message-list-section {
+        border-right: 1px solid #E2E8F0;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .message-content-section {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .message-list {
+        flex: 1;
+        overflow-y: auto;
+    }
+    
+    .message-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        background: #FAF5FF;
+        border-radius: 8px;
+    }
+    
+    .message-input-section {
+        margin-top: 1rem;
+    }
+    
+    .message-input-section textarea {
+        width: 100%;
+        padding: 1rem;
+        border: 1px solid #CBD5E0;
+        border-radius: 8px;
+        resize: vertical;
+    }
+    
+    .message-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    /* Charts and Analytics */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .metric-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+        border: 1px solid #E2E8F0;
+    }
+    
+    .metric-card h4 {
+        margin-bottom: 1rem;
+        color: #718096;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--dark-color);
+        margin-bottom: 0.5rem;
+    }
+    
+    .metric-change {
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    
+    .metric-change.positive {
+        color: var(--success-color);
+    }
+    
+    .metric-change.negative {
+        color: var(--danger-color);
+    }
+    
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .chart-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+        border: 1px solid #E2E8F0;
+    }
+    
+    .chart-container {
+        height: 300px;
+        position: relative;
+    }
+    
+    /* Content Items */
+    .content-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+        background: white;
+    }
+    
+    .content-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .content-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--purple-light);
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Upload Items */
+    .upload-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    
+    .upload-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--purple-light);
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .upload-info {
+        flex: 1;
+    }
+    
+    /* Announcement Items */
+    .announcement-item {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #E2E8F0;
+    }
+    
+    .announcement-item.high {
+        border-left-color: var(--warning-color);
+    }
+    
+    .announcement-item.urgent {
+        border-left-color: var(--danger-color);
+    }
+    
+    .announcement-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .announcement-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+    }
+    
+    /* Student Selection in Modal */
+    .students-selection {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 1rem;
+        margin: 1.5rem 0;
+    }
+    
+    .available-students,
+    .selected-students {
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 1rem;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .selection-actions {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .students-list {
+        margin-top: 1rem;
+    }
+    
+    .student-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .student-item:hover {
+        background: #FAF5FF;
+        border-color: var(--primary-color);
+    }
+    
+    .student-item.selected {
+        background: var(--purple-light);
+        border-color: var(--primary-color);
+    }
+    
+    /* Progress Bar */
+    .progress-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .progress-bar {
+        flex: 1;
+        height: 8px;
+        background: #E2E8F0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-color), var(--secondary-color));
+        transition: width 0.5s ease;
+        border-radius: 4px;
+    }
+    
+    .progress-text {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--dark-color);
+        min-width: 40px;
+    }
+    
+    /* Message Thread Styles */
+    .message-thread {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 1rem;
+        border-bottom: 1px solid #E2E8F0;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    
+    .message-thread:hover {
+        background-color: #FAF5FF;
+    }
+    
+    .message-thread.unread {
+        background-color: #E6FFFA;
+        border-left: 3px solid var(--primary-color);
+    }
+    
+    .message-thread.unread:hover {
+        background-color: #D6FCF5;
+    }
+    
+    .thread-avatar {
+        flex-shrink: 0;
+    }
+    
+    .thread-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .message {
+        animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        animation: fadeIn 0.3s;
+    }
+    
+    .modal-content {
+        background-color: white;
+        margin: 5% auto;
+        padding: 2rem;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        position: relative;
+        animation: slideIn 0.3s;
+    }
+    
+    .close-modal {
+        position: absolute;
+        right: 1.5rem;
+        top: 1rem;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #718096;
+        transition: color 0.2s;
+    }
+    
+    .close-modal:hover {
+        color: var(--danger-color);
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .messages-container {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+        
+        .message-list-section {
+            border-right: none;
+            border-bottom: 1px solid #E2E8F0;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .sidebar {
+            display: none;
+        }
+        
+        .stats-grid,
+        .quick-actions-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .data-table {
+            display: block;
+            overflow-x: auto;
+        }
+        
+        .students-selection {
+            grid-template-columns: 1fr;
+        }
+        
+        .selection-actions {
+            flex-direction: row;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            width: 95%;
+            margin: 10% auto;
+            padding: 1.5rem;
+        }
+    }
+</style>
+
+<script>
+// Global state
+let currentTab = 'overview';
+let currentUser = null;
+let currentCourseId = null;
+let selectedMessageThread = null;
+let selectedStudents = new Set();
+let chartInstances = {};
+let allCourses = [];
+let allStudents = [];
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    checkAuth();
+    setupEventListeners();
+    initializeCharts();
+    // Start auto-refresh for messages
+    startMessageBadgeRefresh();
+});
+
+async function checkAuth() {
+    const authCheck = document.getElementById('auth-check');
+    const mainContent = document.getElementById('main-content');
+    
+    try {
+        // Get current user
+        const userData = await apiRequest('/api/users/me/');
+        if (userData) {
+            currentUser = userData;
+            
+            // Check if user is instructor
+            if (!currentUser.profile || currentUser.profile.role !== 'instructor') {
+                window.location.href = '/student/dashboard/';
+                return;
+            }
+            
+            // Show dashboard
+            authCheck.style.display = 'none';
+            mainContent.style.display = 'block';
+            
+            // Load initial data
+            loadDashboardData();
+            loadCourseDropdowns();
+            loadMessages();
+            loadNotificationsCount();
+            
+            // Show overview tab by default
+            showTab('overview');
+        }
+    } catch (error) {
+        console.error('Authentication failed:', error);
+        window.location.href = '/';
+    }
+}
+
+function setupEventListeners() {
+    // Content type change handler
+    const contentTypeSelect = document.getElementById('content-type');
+    if (contentTypeSelect) {
+        contentTypeSelect.addEventListener('change', toggleUrlField);
+    }
+    
+    // Form submissions
+    const contentForm = document.getElementById('content-upload-form');
+    if (contentForm) {
+        contentForm.addEventListener('submit', handleContentUpload);
+    }
+    
+    const createCourseForm = document.getElementById('create-course-form');
+    if (createCourseForm) {
+        createCourseForm.addEventListener('submit', handleCreateCourse);
+    }
+    
+    const editCourseForm = document.getElementById('edit-course-form');
+    if (editCourseForm) {
+        editCourseForm.addEventListener('submit', handleEditCourse);
+    }
+    
+    const announcementForm = document.getElementById('announcement-form');
+    if (announcementForm) {
+        announcementForm.addEventListener('submit', handleAnnouncement);
+    }
+    
+    // Message form submissions
+    const newMessageForm = document.getElementById('new-message-form');
+    if (newMessageForm) {
+        newMessageForm.addEventListener('submit', handleNewMessage);
+    }
+    
+    const studentMessageForm = document.getElementById('message-student-form');
+    if (studentMessageForm) {
+        studentMessageForm.addEventListener('submit', handleStudentMessage);
+    }
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.user-menu')) {
+            const dropdown = document.getElementById('user-dropdown');
+            if (dropdown) dropdown.classList.remove('show');
+        }
+    });
+    
+    // Modal close handlers
+    document.querySelectorAll('.close-modal').forEach(closeBtn => {
+        closeBtn.addEventListener('click', function() {
+            const modal = this.closest('.modal');
+            if (modal) {
+                closeModal(modal.id);
+            }
+        });
+    });
+    
+    // Close modals when clicking outside
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal(this.id);
+            }
+        });
+    });
+}
+
+function toggleUserMenu() {
+    const dropdown = document.getElementById('user-dropdown');
+    if (dropdown) {
+        dropdown.classList.toggle('show');
+    }
+}
+
+function showTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Remove active class from all menu items
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    
+    // Show selected tab
+    const tabElement = document.getElementById(`${tabName}-tab`);
+    if (tabElement) {
+        tabElement.classList.add('active');
+    }
+    
+    // Add active class to clicked menu item
+    const menuItem = document.querySelector(`.menu-item[onclick="showTab('${tabName}')"]`);
+    if (menuItem) {
+        menuItem.classList.add('active');
+    }
+    
+    // Load tab-specific data
+    switch(tabName) {
+        case 'overview':
+            loadOverviewData();
+            break;
+        case 'courses':
+            loadCourses();
+            break;
+        case 'students':
+            loadStudents();
+            loadStudentFilters();
+            break;
+        case 'content':
+            loadRecentUploads();
+            break;
+        case 'messages':
+            loadMessages();
+            break;
+        case 'analytics':
+            loadAnalytics();
+            break;
+        case 'announcements':
+            loadAnnouncements();
+            break;
+    }
+    
+    currentTab = tabName;
+}
+
+async function loadDashboardData() {
+    try {
+        // Load instructor statistics
+        const statsResponse = await apiRequest('/api/instructor/statistics/');
+        
+        if (statsResponse) {
+            updateElementText('total-courses', statsResponse.total_courses || 0);
+            updateElementText('total-students', statsResponse.total_students || 0);
+            updateElementText('total-content', statsResponse.total_content || 0);
+            updateElementText('avg-rating', statsResponse.average_rating?.toFixed(1) || '0.0');
+            updateElementText('courses-count', statsResponse.total_courses || 0);
+            updateElementText('students-count', statsResponse.total_students || 0);
+            
+            // Load recent activity
+            loadRecentActivity(statsResponse.recent_activity);
+        }
+        
+        // Load notifications count
+        const notificationsResponse = await apiRequest('/api/notifications/unread_count/');
+        if (notificationsResponse) {
+            updateElementText('notification-badge', notificationsResponse.unread_count || 0);
+        }
+        
+    } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+        showToast('Failed to load dashboard data', 'error');
+    }
+}
+
+function updateElementText(elementId, text) {
+    const element = document.getElementById(elementId);
+    if (element) {
+        element.textContent = text;
+    }
+}
+
+async function loadOverviewData() {
+    try {
+        const statsResponse = await apiRequest('/api/instructor/statistics/');
+        
+        if (statsResponse) {
+            // Update stats cards
+            updateElementText('total-courses', statsResponse.total_courses || 0);
+            updateElementText('total-students', statsResponse.total_students || 0);
+            updateElementText('total-content', statsResponse.total_content || 0);
+            updateElementText('avg-rating', statsResponse.average_rating?.toFixed(1) || '0.0');
+            
+            // Load recent activity
+            loadRecentActivity(statsResponse.recent_activity);
+        }
+        
+    } catch (error) {
+        console.error('Failed to load overview data:', error);
+        showToast('Failed to load overview data', 'error');
+    }
+}
+
+function loadRecentActivity(activities) {
+    const activityList = document.getElementById('recent-activity');
+    
+    if (!activityList) return;
+    
+    if (!activities || activities.length === 0) {
+        activityList.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-clock"></i>
+                <p>No recent activity</p>
+            </div>
+        `;
+        return;
+    }
+    
+    const activityHtml = activities.map(activity => `
+        <div class="activity-item">
+            <div class="activity-icon">
+                <i class="fas ${activity.type === 'enrollment' ? 'fa-user-plus' : 
+                               activity.type === 'upload' ? 'fa-file-upload' : 
+                               activity.type === 'message' ? 'fa-comments' : 'fa-bell'}"></i>
+            </div>
+            <div class="activity-content">
+                <p><strong>${activity.title || 'Activity'}</strong></p>
+                <p>${activity.description || ''}</p>
+                <div class="activity-time">${formatTimeAgo(activity.time)}</div>
+            </div>
+        </div>
+    `).join('');
+    
+    activityList.innerHTML = activityHtml;
+}
+
+async function loadCourses() {
+    try {
+        const coursesResponse = await apiRequest('/api/instructor/courses/');
+        const tableBody = document.getElementById('courses-table-body');
+        
+        if (!tableBody) return;
+        
+        if (coursesResponse && coursesResponse.error) {
+            throw new Error(coursesResponse.error);
+        }
+        
+        if (!coursesResponse || (Array.isArray(coursesResponse) && coursesResponse.length === 0)) {
+            allCourses = [];
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center">
+                        <div class="empty-state">
+                            <i class="fas fa-book"></i>
+                            <p>No courses found</p>
+                            <button class="btn btn-primary mt-2" onclick="createNewCourse()">
+                                <i class="fas fa-plus"></i> Create Your First Course
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        allCourses = coursesResponse;
+        
+        const coursesHtml = coursesResponse.map(course => `
+            <tr>
+                <td>
+                    <strong>${course.title || 'Untitled Course'}</strong>
+                    <div class="text-muted" style="font-size: 0.85rem;">
+                        ${course.description ? course.description.substring(0, 100) : 'No description'}${course.description && course.description.length > 100 ? '...' : ''}
+                    </div>
+                </td>
+                <td>${course.category || 'N/A'}</td>
+                <td>
+                    <span class="badge" style="background: ${getLevelColor(course.level)}; color: white; padding: 2px 8px; border-radius: 12px;">
+                        ${course.level || 'N/A'}
+                    </span>
+                </td>
+                <td>${course.student_count || 0}</td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <i class="fas fa-star" style="color: #F6AD55;"></i>
+                        <span>${course.avg_rating ? course.avg_rating.toFixed(1) : '0.0'}</span>
+                    </div>
+                </td>
+                <td>
+                    <span class="status-badge ${course.is_active ? 'status-active' : 'status-inactive'}">
+                        ${course.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-sm btn-primary" onclick="editCourse(${course.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="viewCourseDetails(${course.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="toggleCourseStatus(${course.id})">
+                            <i class="fas fa-power-off"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        tableBody.innerHTML = coursesHtml;
+        
+    } catch (error) {
+        console.error('Failed to load courses:', error);
+        showToast('Failed to load courses', 'error');
+    }
+}
+
+async function loadCourseDropdowns() {
+    try {
+        const coursesResponse = await apiRequest('/api/instructor/courses/');
+        
+        if (coursesResponse && coursesResponse.length > 0) {
+            const courseSelectors = [
+                'upload-course',
+                'course-selector',
+                'student-course-filter',
+                'announcement-course',
+                'allocate-course'
+            ];
+            
+            const options = coursesResponse.map(course => 
+                `<option value="${course.id}">${course.title}</option>`
+            ).join('');
+            
+            const defaultOption = '<option value="">Choose a course</option>';
+            
+            courseSelectors.forEach(selectorId => {
+                const element = document.getElementById(selectorId);
+                if (element) {
+                    if (selectorId === 'student-course-filter' || selectorId === 'announcement-course') {
+                        element.innerHTML = '<option value="">All Courses</option>' + options;
+                    } else {
+                        element.innerHTML = defaultOption + options;
+                    }
+                }
+            });
+        }
+        
+    } catch (error) {
+        console.error('Failed to load course dropdowns:', error);
+    }
+}
+
+async function loadCourseContent(courseId) {
+    if (!courseId) return;
+    
+    try {
+        currentCourseId = courseId;
+        const contentSection = document.getElementById('course-content-section');
+        const contentList = document.getElementById('course-content-list');
+        
+        if (!contentSection || !contentList) return;
+        
+        contentSection.style.display = 'block';
+        contentList.innerHTML = '<div class="text-center">Loading content...</div>';
+        
+        const response = await apiRequest(`/api/courses/${courseId}/contents/`);
+        
+        if (response && response.results && response.results.length > 0) {
+            const contentHtml = response.results.map(content => `
+                <div class="content-item">
+                    <div class="content-header">
+                        <div class="content-icon">
+                            <i class="fas ${getContentIconClass(content.content_type)}"></i>
+                        </div>
+                        <div class="content-info">
+                            <h4 style="margin: 0 0 4px 0;">${content.title}</h4>
+                            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #718096;">
+                                <span>${content.content_type}</span>
+                                <span>•</span>
+                                <span>${content.duration || 'N/A'}</span>
+                                <span>•</span>
+                                <span>Order: ${content.order}</span>
+                                ${content.is_required ? '<span class="badge" style="background: var(--primary-color); color: white; padding: 2px 6px; border-radius: 4px;">Required</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-sm btn-primary" onclick="editContent(${content.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="viewContent(${content.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteContent(${content.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            contentList.innerHTML = contentHtml;
+        } else {
+            contentList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-book-open"></i>
+                    <p>No content found for this course</p>
+                    <button class="btn btn-primary mt-2" onclick="showTab('content')">
+                        <i class="fas fa-plus"></i> Add Content
+                    </button>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load course content:', error);
+        showToast('Failed to load course content', 'error');
+    }
+}
+
+async function loadStudents() {
+    try {
+        const studentsResponse = await apiRequest('/api/instructor/students/');
+        const tableBody = document.getElementById('students-table-body');
+        
+        if (!tableBody) return;
+        
+        if (studentsResponse && studentsResponse.length > 0) {
+            allStudents = studentsResponse;
+            
+            const studentsHtml = studentsResponse.map(student => `
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <img src="${student.user_profile_picture || '/static/images/default-avatar.png'}" 
+                                 alt="Student" 
+                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                            <div>
+                                <strong>${student.user_name || 'Unknown Student'}</strong>
+                                <div style="font-size: 0.85rem; color: #718096;">
+                                    ID: ${student.user_id}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${student.user_email || 'N/A'}</td>
+                    <td>${student.course_title || 'N/A'}</td>
+                    <td>${formatDate(student.enrolled_at)}</td>
+                    <td>
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${student.progress || 0}%"></div>
+                            </div>
+                            <span class="progress-text">${student.progress || 0}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="status-badge ${student.is_active ? 'status-active' : 'status-inactive'}">
+                            ${student.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="viewStudentProgress(${student.user_id}, ${student.course_id})">
+                                <i class="fas fa-chart-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="messageStudent(${student.user_id})">
+                                <i class="fas fa-envelope"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="unenrollStudent(${student.id})">
+                                <i class="fas fa-user-times"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            
+            tableBody.innerHTML = studentsHtml;
+        } else {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center">
+                        <div class="empty-state">
+                            <i class="fas fa-users"></i>
+                            <p>No students found</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load students:', error);
+        showToast('Failed to load students', 'error');
+    }
+}
+
+function loadStudentFilters() {
+    // This will be populated when loadCourseDropdowns is called
+}
+
+function filterStudents() {
+    const courseFilter = document.getElementById('student-course-filter');
+    const statusFilter = document.getElementById('student-status-filter');
+    const searchInput = document.getElementById('student-search');
+    
+    if (!courseFilter || !statusFilter || !searchInput) return;
+    
+    const courseFilterValue = courseFilter.value;
+    const statusFilterValue = statusFilter.value;
+    const searchTerm = searchInput.value.toLowerCase();
+    
+    const filteredStudents = allStudents.filter(student => {
+        // Course filter
+        if (courseFilterValue && student.course_id != courseFilterValue) return false;
+        
+        // Status filter
+        if (statusFilterValue) {
+            if (statusFilterValue === 'active' && !student.is_active) return false;
+            if (statusFilterValue === 'inactive' && student.is_active) return false;
+            if (statusFilterValue === 'completed' && !student.completed_at) return false;
+        }
+        
+        // Search filter
+        if (searchTerm) {
+            const matches = 
+                (student.user_name && student.user_name.toLowerCase().includes(searchTerm)) ||
+                (student.user_email && student.user_email.toLowerCase().includes(searchTerm)) ||
+                (student.course_title && student.course_title.toLowerCase().includes(searchTerm));
+            if (!matches) return false;
+        }
+        
+        return true;
+    });
+    
+    const tableBody = document.getElementById('students-table-body');
+    if (!tableBody) return;
+    
+    if (filteredStudents.length > 0) {
+        const studentsHtml = filteredStudents.map(student => `
+            <tr>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <img src="${student.user_profile_picture || '/static/images/default-avatar.png'}" 
+                             alt="Student" 
+                             style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                        <div>
+                            <strong>${student.user_name || 'Unknown Student'}</strong>
+                            <div style="font-size: 0.85rem; color: #718096;">
+                                ID: ${student.user_id}
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td>${student.user_email || 'N/A'}</td>
+                <td>${student.course_title || 'N/A'}</td>
+                <td>${formatDate(student.enrolled_at)}</td>
+                <td>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${student.progress || 0}%"></div>
+                        </div>
+                        <span class="progress-text">${student.progress || 0}%</span>
+                    </div>
+                </td>
+                <td>
+                    <span class="status-badge ${student.is_active ? 'status-active' : 'status-inactive'}">
+                        ${student.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-sm btn-primary" onclick="viewStudentProgress(${student.user_id}, ${student.course_id})">
+                            <i class="fas fa-chart-line"></i>
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="messageStudent(${student.user_id})">
+                            <i class="fas fa-envelope"></i>
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="unenrollStudent(${student.id})">
+                            <i class="fas fa-user-times"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        tableBody.innerHTML = studentsHtml;
+    } else {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center">
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <p>No students match the filters</p>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function searchStudents() {
+    // Debounce search
+    clearTimeout(window.searchStudentsTimeout);
+    window.searchStudentsTimeout = setTimeout(filterStudents, 300);
+}
+
+// ==================== MESSAGE FUNCTIONS ====================
+
+async function newMessage() {
+    try {
+        // Get all users to start a new conversation
+        const usersResponse = await apiRequest('/api/admin/users/');
+        if (usersResponse && usersResponse.length > 0) {
+            // Filter out current user and only show students/admin
+            const filteredUsers = usersResponse.filter(user => 
+                user.id !== currentUser.id && 
+                (user.role === 'student' || user.role === 'admin')
+            );
+            
+            // Populate recipient select
+            const recipientSelect = document.getElementById('recipient-select');
+            if (recipientSelect) {
+                recipientSelect.innerHTML = '<option value="">Select recipient</option>';
+                filteredUsers.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = `${user.first_name ? `${user.first_name} ${user.last_name}`.trim() : user.username} (${user.role})`;
+                    recipientSelect.appendChild(option);
+                });
+            }
+            
+            // Clear form
+            const subjectInput = document.getElementById('message-subject');
+            const contentInput = document.getElementById('message-content');
+            if (subjectInput) subjectInput.value = '';
+            if (contentInput) contentInput.value = '';
+            
+            // Open modal
+            openModal('new-message-modal');
+        } else {
+            showToast('No users available for messaging', 'warning');
+        }
+    } catch (error) {
+        console.error('Failed to load users for messaging:', error);
+        showToast('Failed to load recipients', 'error');
+    }
+}
+
+async function handleNewMessage(event) {
+    if (event) event.preventDefault();
+    
+    const recipientSelect = document.getElementById('recipient-select');
+    const subjectInput = document.getElementById('message-subject');
+    const contentInput = document.getElementById('message-content');
+    
+    if (!recipientSelect || !subjectInput || !contentInput) return;
+    
+    const recipientId = recipientSelect.value;
+    const subject = subjectInput.value.trim();
+    const content = contentInput.value.trim();
+    
+    // Validation
+    if (!recipientId) {
+        showToast('Please select a recipient', 'warning');
+        return;
+    }
+    
+    if (!content) {
+        showToast('Please enter a message', 'warning');
+        return;
+    }
+    
+    try {
+        await apiRequest('/api/messages/send/', 'POST', {
+            receiver_id: parseInt(recipientId),
+            subject: subject || 'Message from Instructor',
+            content: content
+        });
+        
+        showToast('Message sent successfully!', 'success');
+        closeModal('new-message-modal');
+        
+        // Refresh messages
+        loadMessages();
+        
+        // Switch to messages tab
+        showTab('messages');
+        
+    } catch (error) {
+        console.error('Failed to send message:', error);
+        showToast(error.message || 'Failed to send message', 'error');
+    }
+}
+
+async function messageStudent(userId) {
+    try {
+        // Get student details
+        const studentResponse = await apiRequest(`/api/admin/users/${userId}/`);
+        if (studentResponse) {
+            // Populate form
+            const recipientIdInput = document.getElementById('student-recipient-id');
+            const recipientNameInput = document.getElementById('student-recipient-name');
+            const subjectInput = document.getElementById('student-message-subject');
+            const contentInput = document.getElementById('student-message-content');
+            
+            if (recipientIdInput) recipientIdInput.value = userId;
+            if (recipientNameInput) {
+                recipientNameInput.value = 
+                    `${studentResponse.first_name ? `${studentResponse.first_name} ${studentResponse.last_name}`.trim() : studentResponse.username} (${studentResponse.role})`;
+            }
+            if (subjectInput) subjectInput.value = '';
+            if (contentInput) contentInput.value = '';
+            
+            // Open modal
+            openModal('message-student-modal');
+        }
+    } catch (error) {
+        console.error('Failed to message student:', error);
+        showToast('Failed to load student details', 'error');
+    }
+}
+
+async function handleStudentMessage(event) {
+    if (event) event.preventDefault();
+    
+    const recipientIdInput = document.getElementById('student-recipient-id');
+    const subjectInput = document.getElementById('student-message-subject');
+    const contentInput = document.getElementById('student-message-content');
+    
+    if (!recipientIdInput || !subjectInput || !contentInput) return;
+    
+    const recipientId = recipientIdInput.value;
+    const subject = subjectInput.value.trim();
+    const content = contentInput.value.trim();
+    
+    if (!content) {
+        showToast('Please enter a message', 'warning');
+        return;
+    }
+    
+    try {
+        await apiRequest('/api/messages/send/', 'POST', {
+            receiver_id: parseInt(recipientId),
+            subject: subject || 'Message from Instructor',
+            content: content
+        });
+        
+        showToast('Message sent successfully!', 'success');
+        closeModal('message-student-modal');
+        
+        // Refresh messages and switch to messages tab
+        loadMessages();
+        showTab('messages');
+        
+    } catch (error) {
+        console.error('Failed to send message to student:', error);
+        showToast(error.message || 'Failed to send message', 'error');
+    }
+}
+
+async function loadMessages() {
+    try {
+        const messagesResponse = await apiRequest('/api/messages/');
+        const messageList = document.getElementById('message-list');
+        
+        if (!messageList) return;
+        
+        if (messagesResponse && messagesResponse.results && messagesResponse.results.length > 0) {
+            // Group messages by conversation
+            const conversations = groupMessagesByConversation(messagesResponse.results);
+            
+            const messageHtml = conversations.map(conversation => `
+                <div class="message-thread ${conversation.unread ? 'unread' : ''}" 
+                     onclick="selectConversation(${conversation.other_user_id}, '${escapeHtml(conversation.name)}', '${conversation.avatar || ''}')"
+                     data-user-id="${conversation.other_user_id}">
+                    <div class="thread-avatar">
+                        <img src="${conversation.avatar || '/static/images/default-avatar.png'}" 
+                             alt="${escapeHtml(conversation.name)}"
+                             style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                    </div>
+                    <div class="thread-info">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>${escapeHtml(conversation.name)}</strong>
+                            <span style="font-size: 0.85rem; color: #718096;">
+                                ${formatTimeAgo(conversation.last_message_time)}
+                            </span>
+                        </div>
+                        <div style="font-size: 0.9rem; color: #4A5568; margin-top: 4px; display: flex; align-items: center;">
+                            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                ${conversation.last_message_sender === currentUser.id ? 'You: ' : ''}
+                                ${escapeHtml(conversation.last_message.length > 50 ? conversation.last_message.substring(0, 50) + '...' : conversation.last_message)}
+                            </span>
+                            ${conversation.unread ? '<span style="background: var(--danger-color); width: 8px; height: 8px; border-radius: 50%; margin-left: 4px;"></span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            messageList.innerHTML = messageHtml;
+            
+            // Update message badge count
+            const unreadCount = conversations.filter(c => c.unread).length;
+            updateElementText('message-badge', unreadCount);
+            updateElementText('notification-badge', unreadCount);
+            
+        } else {
+            messageList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-comments"></i>
+                    <p>No messages yet</p>
+                    <button class="btn btn-primary mt-2" onclick="newMessage()">
+                        <i class="fas fa-plus"></i> Start a conversation
+                    </button>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load messages:', error);
+        showToast('Failed to load messages', 'error');
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function filterMessages() {
+    const filterValue = document.getElementById('message-filter')?.value;
+    if (!filterValue) return;
+    
+    const messageThreads = document.querySelectorAll('.message-thread');
+    
+    messageThreads.forEach(thread => {
+        let shouldShow = true;
+        
+        if (filterValue === 'unread') {
+            shouldShow = thread.classList.contains('unread');
+        } else if (filterValue === 'sent') {
+            // Check if last message was sent by current user
+            const threadInfo = thread.querySelector('.thread-info');
+            if (threadInfo) {
+                const messagePreview = threadInfo.querySelector('span:first-child');
+                shouldShow = messagePreview?.textContent?.startsWith('You: ') || false;
+            }
+        } else if (filterValue === 'received') {
+            const threadInfo = thread.querySelector('.thread-info');
+            if (threadInfo) {
+                const messagePreview = threadInfo.querySelector('span:first-child');
+                shouldShow = !messagePreview?.textContent?.startsWith('You: ') || false;
+            }
+        }
+        
+        thread.style.display = shouldShow ? 'flex' : 'none';
+    });
+}
+
+async function selectConversation(userId, userName, userAvatar) {
+    try {
+        selectedMessageThread = userId;
+        
+        // Get messages with this user
+        const messagesResponse = await apiRequest(`/api/messages/?user_id=${userId}`);
+        
+        if (messagesResponse && messagesResponse.results) {
+            const messages = messagesResponse.results;
+            
+            // Update message header
+            const messageHeader = document.getElementById('message-header');
+            const otherUser = messages[0]?.sender?.id === userId ? messages[0].sender : messages[0]?.receiver;
+            
+            if (messageHeader) {
+                messageHeader.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 1rem; border-bottom: 1px solid #E2E8F0;">
+                        <img src="${userAvatar || '/static/images/default-avatar.png'}" 
+                             alt="${escapeHtml(userName)}"
+                             style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                        <div>
+                            <h3 style="margin: 0;">${escapeHtml(userName)}</h3>
+                            <small style="color: #718096;">${otherUser?.email || ''}</small>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Display messages
+            const messageContent = document.getElementById('message-content');
+            if (messageContent) {
+                let messagesHtml = '';
+                
+                if (messages.length > 0) {
+                    messagesHtml = messages.map(message => {
+                        const isSender = message.sender.id === currentUser.id;
+                        const senderName = isSender ? 'You' : 
+                            `${message.sender.first_name || ''} ${message.sender.last_name || ''}`.trim() || 
+                            message.sender.username;
+                        
+                        return `
+                        <div class="message" 
+                             style="margin-bottom: 1rem; padding: 0.85rem; border-radius: 12px; max-width: 70%; 
+                                    ${isSender ? 
+                                        'background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; margin-left: auto; border-bottom-right-radius: 4px;' : 
+                                        'background: white; border: 1px solid #E2E8F0; margin-right: auto; border-bottom-left-radius: 4px;'}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <strong style="font-size: 0.9rem;">${escapeHtml(senderName)}</strong>
+                                <span style="font-size: 0.8rem; opacity: 0.8;">
+                                    ${formatTimeAgo(message.timestamp)}
+                                </span>
+                            </div>
+                            <div style="font-size: 0.95rem;">
+                                ${message.subject ? `<div style="font-weight: 600; margin-bottom: 0.25rem;">${escapeHtml(message.subject)}</div>` : ''}
+                                <div>${escapeHtml(message.content)}</div>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                } else {
+                    messagesHtml = `
+                        <div class="empty-state">
+                            <i class="fas fa-comments"></i>
+                            <h4>Start a conversation</h4>
+                            <p>No messages yet. Send the first message!</p>
+                        </div>
+                    `;
+                }
+                
+                messageContent.innerHTML = messagesHtml;
+                messageContent.scrollTop = messageContent.scrollHeight;
+            }
+            
+            // Show message input
+            const messageInputSection = document.getElementById('message-input-section');
+            if (messageInputSection) {
+                messageInputSection.style.display = 'block';
+            }
+            
+            // Mark messages as read
+            const unreadMessages = messages.filter(m => !m.is_read && m.receiver.id === currentUser.id);
+            for (const message of unreadMessages) {
+                try {
+                    await apiRequest(`/api/messages/${message.id}/mark_read/`, 'POST');
+                } catch (err) {
+                    console.error('Failed to mark message as read:', err);
+                }
+            }
+            
+            // Reload message list to update unread status
+            loadMessages();
+        }
+        
+    } catch (error) {
+        console.error('Failed to load conversation:', error);
+        showToast('Failed to load conversation', 'error');
+    }
+}
+
+async function sendMessage() {
+    const messageInput = document.getElementById('message-input');
+    if (!messageInput) return;
+    
+    const content = messageInput.value.trim();
+    
+    if (!content || !selectedMessageThread) {
+        showToast('Please enter a message', 'warning');
+        return;
+    }
+    
+    try {
+        await apiRequest('/api/messages/send/', 'POST', {
+            receiver_id: selectedMessageThread,
+            content: content
+        });
+        
+        // Clear input
+        messageInput.value = '';
+        
+        // Play notification sound
+        playNotificationSound('send');
+        
+        // Reload conversation
+        const activeThread = document.querySelector(`.message-thread[data-user-id="${selectedMessageThread}"]`);
+        if (activeThread) {
+            const userName = activeThread.querySelector('.thread-info strong')?.textContent || 'User';
+            const userAvatar = activeThread.querySelector('.thread-avatar img')?.src || null;
+            selectConversation(selectedMessageThread, userName, userAvatar);
+        }
+        
+        showToast('Message sent successfully', 'success');
+        
+    } catch (error) {
+        console.error('Failed to send message:', error);
+        showToast('Failed to send message', 'error');
+    }
+}
+
+function groupMessagesByConversation(messages) {
+    if (!currentUser || !currentUser.id) return [];
+    
+    const conversations = new Map();
+    
+    messages.forEach(message => {
+        const otherUser = message.sender.id === currentUser.id ? 
+            message.receiver : message.sender;
+        const conversationId = otherUser.id;
+        
+        if (!conversations.has(conversationId)) {
+            conversations.set(conversationId, {
+                other_user_id: conversationId,
+                name: `${otherUser.first_name || ''} ${otherUser.last_name || ''}`.trim() || otherUser.username,
+                avatar: otherUser.profile_picture,
+                last_message: message.content || '',
+                last_message_time: message.timestamp,
+                last_message_sender: message.sender.id,
+                last_sender: message.sender.id,
+                unread: message.receiver.id === currentUser.id && !message.is_read
+            });
+        } else {
+            const conversation = conversations.get(conversationId);
+            // Update if this message is more recent
+            const messageTime = new Date(message.timestamp);
+            const currentTime = new Date(conversation.last_message_time);
+            
+            if (messageTime > currentTime) {
+                conversation.last_message = message.content || '';
+                conversation.last_message_time = message.timestamp;
+                conversation.last_message_sender = message.sender.id;
+                conversation.last_sender = message.sender.id;
+                conversation.unread = message.receiver.id === currentUser.id && !message.is_read;
+            } else if (message.receiver.id === currentUser.id && !message.is_read) {
+                conversation.unread = true;
+            }
+        }
+    });
+    
+    return Array.from(conversations.values())
+        .sort((a, b) => new Date(b.last_message_time) - new Date(a.last_message_time));
+}
+
+function clearMessageInput() {
+    const messageInput = document.getElementById('message-input');
+    if (messageInput) {
+        messageInput.value = '';
+    }
+}
+
+// Periodically update message badge
+function startMessageBadgeRefresh() {
+    // Update every 30 seconds
+    setInterval(async () => {
+        if (currentTab === 'messages' || document.hidden) return;
+        
+        try {
+            const messagesResponse = await apiRequest('/api/messages/');
+            if (messagesResponse && messagesResponse.results) {
+                const unreadCount = messagesResponse.results.filter(
+                    m => !m.is_read && m.receiver.id === currentUser.id
+                ).length;
+                
+                updateElementText('message-badge', unreadCount);
+                updateElementText('notification-badge', unreadCount);
+            }
+        } catch (error) {
+            console.error('Failed to update message badge:', error);
+        }
+    }, 30000);
+}
+
+function playNotificationSound(type = 'receive') {
+    try {
+        // Create audio context
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        if (type === 'send') {
+            // Send sound: a short beep
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        } else {
+            // Receive sound: a different tone
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 600;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+    } catch (e) {
+        console.log('Notification sound error:', e);
+    }
+}
+
+// ==================== END MESSAGE FUNCTIONS ====================
+
+async function loadRecentUploads() {
+    try {
+        // Use the instructor-specific endpoint
+        const uploadsResponse = await apiRequest('/api/instructor/recent-uploads/');
+        const uploadsList = document.getElementById('recent-uploads');
+        
+        if (!uploadsList) return;
+        
+        if (uploadsResponse && uploadsResponse.results && uploadsResponse.results.length > 0) {
+            const uploadsHtml = uploadsResponse.results.map(upload => `
+                <div class="upload-item">
+                    <div class="upload-icon">
+                        <i class="fas ${getContentIconClass(upload.content_type)}"></i>
+                    </div>
+                    <div class="upload-info">
+                        <h5 style="margin: 0 0 4px 0;">${escapeHtml(upload.title)}</h5>
+                        <div style="display: flex; gap: 8px; font-size: 0.85rem; color: #718096;">
+                            <span>${upload.content_type}</span>
+                            <span>•</span>
+                            <span>${formatDate(upload.created_at)}</span>
+                        </div>
+                    </div>
+                    <div class="upload-actions">
+                        <span class="badge" style="background: var(--primary-color); color: white; padding: 2px 8px; border-radius: 12px;">
+                            ${escapeHtml(upload.course_title || 'N/A')}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+            
+            uploadsList.innerHTML = uploadsHtml;
+        } else {
+            uploadsList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-upload"></i>
+                    <p>No recent uploads</p>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load recent uploads:', error);
+        showToast('Failed to load recent uploads', 'error');
+    }
+}
+
+async function loadAnalytics() {
+    try {
+        const periodElement = document.getElementById('analytics-period');
+        if (!periodElement) return;
+        
+        const period = periodElement.value;
+        const response = await apiRequest(`/api/instructor/statistics/?period=${period}`);
+        
+        if (response) {
+            // Update metrics
+            updateElementText('enrollment-rate', `${(response.enrollment_rate || 0).toFixed(1)}%`);
+            updateElementText('completion-rate', `${(response.completion_rate || 0).toFixed(1)}%`);
+            updateElementText('avg-progress', `${(response.average_progress || 0).toFixed(1)}%`);
+            updateElementText('satisfaction-score', (response.satisfaction_score || 0).toFixed(1));
+            
+            // Update charts
+            updateCharts(response);
+        }
+        
+    } catch (error) {
+        console.error('Failed to load analytics:', error);
+        showToast('Failed to load analytics', 'error');
+    }
+}
+
+async function loadAnnouncements() {
+    try {
+        const announcementsResponse = await apiRequest('/api/notifications/?type=announcement&limit=10');
+        const announcementsList = document.getElementById('announcements-list');
+        
+        if (!announcementsList) return;
+        
+        if (announcementsResponse && announcementsResponse.results && announcementsResponse.results.length > 0) {
+            const announcementsHtml = announcementsResponse.results.map(announcement => `
+                <div class="announcement-item ${announcement.priority || 'normal'}">
+                    <div class="announcement-header">
+                        <h4 style="margin: 0;">${escapeHtml(announcement.title)}</h4>
+                        <span style="font-size: 0.85rem; color: #718096;">
+                            ${formatDate(announcement.created_at)}
+                        </span>
+                    </div>
+                    <div class="announcement-body">
+                        <p style="margin: 1rem 0;">${escapeHtml(announcement.message)}</p>
+                    </div>
+                    <div class="announcement-footer">
+                        <span class="badge" style="background: var(--primary-color); color: white; padding: 2px 8px; border-radius: 12px;">
+                            ${escapeHtml(announcement.course_title || 'All Courses')}
+                        </span>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-secondary" onclick="editAnnouncement(${announcement.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteAnnouncement(${announcement.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            announcementsList.innerHTML = announcementsHtml;
+        } else {
+            announcementsList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-bullhorn"></i>
+                    <p>No announcements yet</p>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load announcements:', error);
+        showToast('Failed to load announcements', 'error');
+    }
+}
+
+// Form Handlers
+function toggleUrlField() {
+    const contentTypeSelect = document.getElementById('content-type');
+    const fileField = document.getElementById('file-field');
+    const urlField = document.getElementById('url-field');
+    
+    if (!contentTypeSelect || !fileField || !urlField) return;
+    
+    const contentType = contentTypeSelect.value;
+    
+    if (contentType === 'link') {
+        fileField.style.display = 'none';
+        urlField.style.display = 'block';
+    } else {
+        fileField.style.display = 'block';
+        urlField.style.display = 'none';
+    }
+}
+
+async function handleContentUpload(event) {
+    event.preventDefault();
+    
+    const courseId = document.getElementById('upload-course').value;
+    const contentType = document.getElementById('content-type').value;
+    
+    if (!courseId) {
+        showToast('Please select a course', 'warning');
+        return;
+    }
+    
+    // Prepare form data
+    const formData = new FormData();
+    const csrfToken = getCSRFToken();
+    if (csrfToken) {
+        formData.append('csrfmiddlewaretoken', csrfToken);
+    }
+    
+    // Get form values
+    const titleInput = document.getElementById('content-title');
+    const descriptionInput = document.getElementById('content-description');
+    const orderInput = document.getElementById('content-order');
+    const durationInput = document.getElementById('content-duration');
+    const requiredCheckbox = document.getElementById('content-required');
+    const urlInput = document.getElementById('content-url');
+    
+    if (!titleInput || !orderInput) {
+        showToast('Required fields missing', 'warning');
+        return;
+    }
+    
+    formData.append('title', titleInput.value);
+    formData.append('content_type', contentType);
+    formData.append('description', descriptionInput ? descriptionInput.value : '');
+    formData.append('order', orderInput.value);
+    formData.append('duration', durationInput ? durationInput.value : '');
+    formData.append('is_required', requiredCheckbox ? requiredCheckbox.checked : true);
+    
+    if (contentType === 'link') {
+        if (!urlInput || !urlInput.value) {
+            showToast('Please enter a URL for link content', 'warning');
+            return;
+        }
+        formData.append('url', urlInput.value);
+    } else {
+        const fileInput = document.getElementById('content-file');
+        if (!fileInput || !fileInput.files[0]) {
+            showToast('Please select a file', 'warning');
+            return;
+        }
+        formData.append('file', fileInput.files[0]);
+    }
+    
+    try {
+        // Use the new instructor-specific upload endpoint
+        console.log('Uploading content to course:', courseId);
+        console.log('Form data:', formData);
+        
+        // Try using fetch directly for debugging
+        const response = await fetch(`/api/instructor/upload-content/${courseId}/`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        });
+        
+        console.log(`Response status: ${response.status} ${response.statusText}`);
+        
+        if (!response.ok) {
+            let errorData;
+            try {
+                errorData = await response.json();
+                console.log('Error response:', errorData);
+            } catch (e) {
+                errorData = { error: `HTTP ${response.status}` };
+            }
+            
+            const errorMsg = errorData.detail || 
+                           errorData.error || 
+                           errorData.message || 
+                           (errorData.details ? JSON.stringify(errorData.details) : null) ||
+                           `HTTP ${response.status}`;
+            throw new Error(errorMsg);
+        }
+        
+        const responseData = await response.json();
+        console.log('Response received:', responseData);
+        
+        showToast('Content uploaded successfully!', 'success');
+        
+        // Clear form
+        clearUploadForm();
+        
+        // Refresh relevant sections
+        if (currentCourseId === parseInt(courseId)) {
+            loadCourseContent(currentCourseId);
+        }
+        loadRecentUploads();
+        
+    } catch (error) {
+        console.error('Upload error:', error);
+        showToast(error.message || 'Upload failed', 'error');
+    }
+}
+
+async function handleCreateCourse(event) {
+    if (event) event.preventDefault();
+    
+    // Debug: Log all form values
+    const formData = new FormData();
+    const titleInput = document.getElementById('course-title');
+    const descriptionInput = document.getElementById('course-description');
+    const categoryInput = document.getElementById('course-category');
+    const levelSelect = document.getElementById('course-level');
+    
+    if (!titleInput || !descriptionInput || !categoryInput || !levelSelect) {
+        showToast('Required form fields missing', 'warning');
+        return;
+    }
+    
+    const title = titleInput.value;
+    const description = descriptionInput.value;
+    const category = categoryInput.value;
+    const level = levelSelect.value;
+    
+    console.log('Form values:', {
+        title: title,
+        description: description,
+        category: category,
+        level: level,
+        duration: document.getElementById('course-duration')?.value,
+        price: document.getElementById('course-price')?.value,
+        prerequisites: document.getElementById('course-prerequisites')?.value,
+        learning_objectives: document.getElementById('course-objectives')?.value
+    });
+    
+    // Validate required fields
+    if (!title || !description || !category || !level) {
+        showToast('Please fill in all required fields: Title, Description, Category, and Level', 'warning');
+        return;
+    }
+    
+    // Add CSRF token to FormData
+    const csrfToken = getCSRFToken();
+    if (csrfToken) {
+        formData.append('csrfmiddlewaretoken', csrfToken);
+    }
+    
+    // Add form data
+    formData.append('title', title);
+    formData.append('description', description);
+    formData.append('category', category);
+    formData.append('level', level);
+    formData.append('duration', document.getElementById('course-duration')?.value || '');
+    formData.append('price', document.getElementById('course-price')?.value || 0);
+    formData.append('prerequisites', document.getElementById('course-prerequisites')?.value || '');
+    formData.append('learning_objectives', document.getElementById('course-objectives')?.value || '');
+    
+    const thumbnailInput = document.getElementById('course-thumbnail');
+    if (thumbnailInput && thumbnailInput.files[0]) {
+        const thumbnail = thumbnailInput.files[0];
+        console.log('Thumbnail file selected:', thumbnail.name, thumbnail.size, thumbnail.type);
+        formData.append('thumbnail', thumbnail);
+    } else {
+        console.log('No thumbnail selected');
+    }
+    
+    // Debug: Log FormData contents
+    for (let pair of formData.entries()) {
+        console.log(pair[0] + ': ' + (pair[0] === 'thumbnail' ? 'FILE' : pair[1]));
+    }
+    
+    try {
+        console.log('Sending request to /api/instructor/create-course/');
+        // Note: For FormData, we need to let the browser set the Content-Type
+        const response = await fetch('/api/instructor/create-course/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        });
+        
+        console.log(`Response status: ${response.status} ${response.statusText}`);
+        
+        if (!response.ok) {
+            let errorData;
+            try {
+                errorData = await response.json();
+                console.log('Error response:', errorData);
+            } catch (e) {
+                errorData = { error: `HTTP ${response.status}` };
+            }
+            
+            const errorMsg = errorData.detail || 
+                           errorData.error || 
+                           errorData.message || 
+                           (errorData.details ? JSON.stringify(errorData.details) : null) ||
+                           `HTTP ${response.status}`;
+            throw new Error(errorMsg);
+        }
+        
+        const responseData = await response.json();
+        console.log('Response received:', responseData);
+        
+        showToast('Course created successfully!', 'success');
+        closeModal('create-course-modal');
+        const createCourseForm = document.getElementById('create-course-form');
+        if (createCourseForm) createCourseForm.reset();
+        
+        // Refresh data
+        loadCourses();
+        loadCourseDropdowns();
+        loadDashboardData();
+        
+    } catch (error) {
+        console.error('Create course error:', error);
+        showToast(error.message || 'Failed to create course', 'error');
+    }
+}
+
+async function handleEditCourse(event) {
+    if (event) event.preventDefault();
+    
+    const courseIdInput = document.getElementById('edit-course-id');
+    if (!courseIdInput) return;
+    
+    const courseId = courseIdInput.value;
+    
+    // Create FormData for the edit
+    const formData = new FormData();
+    const csrfToken = getCSRFToken();
+    if (csrfToken) {
+        formData.append('csrfmiddlewaretoken', csrfToken);
+    }
+    
+    // Get form values
+    const titleInput = document.getElementById('edit-course-title');
+    const descriptionInput = document.getElementById('edit-course-description');
+    const categoryInput = document.getElementById('edit-course-category');
+    const levelSelect = document.getElementById('edit-course-level');
+    const durationInput = document.getElementById('edit-course-duration');
+    
+    if (!titleInput || !descriptionInput || !categoryInput || !levelSelect) {
+        showToast('Required form fields missing', 'warning');
+        return;
+    }
+    
+    // Add text fields
+    formData.append('title', titleInput.value);
+    formData.append('description', descriptionInput.value);
+    formData.append('category', categoryInput.value);
+    formData.append('level', levelSelect.value);
+    formData.append('duration', durationInput ? durationInput.value : '');
+    
+    try {
+        // Use the new instructor-specific update endpoint with FormData
+        const response = await fetch(`/api/instructor/update-course/${courseId}/`, {
+            method: 'PUT',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        });
+        
+        if (!response.ok) {
+            let errorData;
+            try {
+                errorData = await response.json();
+            } catch (e) {
+                errorData = { error: `HTTP ${response.status}` };
+            }
+            throw new Error(errorData.detail || errorData.error || errorData.message || `HTTP ${response.status}`);
+        }
+        
+        const responseData = await response.json();
+        
+        showToast('Course updated successfully!', 'success');
+        closeModal('edit-course-modal');
+        loadCourses();
+        
+    } catch (error) {
+        console.error('Edit course error:', error);
+        showToast(error.message || 'Failed to update course', 'error');
+    }
+}
+
+async function handleAnnouncement(event) {
+    if (event) event.preventDefault();
+    
+    const titleInput = document.getElementById('announcement-title');
+    const messageInput = document.getElementById('announcement-message');
+    const prioritySelect = document.getElementById('announcement-priority');
+    const courseSelect = document.getElementById('announcement-course');
+    
+    if (!titleInput || !messageInput || !prioritySelect) {
+        showToast('Required form fields missing', 'warning');
+        return;
+    }
+    
+    const formData = {
+        notification_type: 'announcement',
+        title: titleInput.value,
+        message: messageInput.value,
+        priority: prioritySelect.value
+    };
+    
+    if (courseSelect && courseSelect.value) {
+        formData.related_course = courseSelect.value;
+    }
+    
+    try {
+        await apiRequest('/api/notifications/', 'POST', formData);
+        
+        showToast('Announcement published successfully!', 'success');
+        const announcementForm = document.getElementById('announcement-form');
+        if (announcementForm) announcementForm.reset();
+        loadAnnouncements();
+        
+    } catch (error) {
+        console.error('Announcement error:', error);
+        showToast(error.message || 'Failed to publish announcement', 'error');
+    }
+}
+
+// Modal Functions
+function createNewCourse() {
+    openModal('create-course-modal');
+}
+
+function editCourse(courseId) {
+    const course = allCourses.find(c => c.id === courseId);
+    if (course) {
+        const courseIdInput = document.getElementById('edit-course-id');
+        const titleInput = document.getElementById('edit-course-title');
+        const descriptionInput = document.getElementById('edit-course-description');
+        const categoryInput = document.getElementById('edit-course-category');
+        const levelSelect = document.getElementById('edit-course-level');
+        const durationInput = document.getElementById('edit-course-duration');
+        
+        if (courseIdInput) courseIdInput.value = course.id;
+        if (titleInput) titleInput.value = course.title || '';
+        if (descriptionInput) descriptionInput.value = course.description || '';
+        if (categoryInput) categoryInput.value = course.category || '';
+        if (levelSelect) levelSelect.value = course.level || 'beginner';
+        if (durationInput) durationInput.value = course.duration || '';
+        
+        openModal('edit-course-modal');
+    }
+}
+
+async function toggleCourseStatus(courseId) {
+    if (!confirm('Are you sure you want to toggle the course status?')) return;
+    
+    try {
+        await apiRequest(`/api/courses/${courseId}/toggle_status/`, 'POST');
+        showToast('Course status updated successfully', 'success');
+        loadCourses();
+    } catch (error) {
+        console.error('Toggle course status error:', error);
+        showToast('Failed to update course status', 'error');
+    }
+}
+
+async function deleteCourse() {
+    const courseIdInput = document.getElementById('edit-course-id');
+    if (!courseIdInput) return;
+    
+    const courseId = courseIdInput.value;
+    
+    if (!confirm('Are you sure you want to delete this course? This action cannot be undone.')) return;
+    
+    try {
+        await apiRequest(`/api/instructor/delete-course/${courseId}/`, 'DELETE');
+        showToast('Course deleted successfully', 'success');
+        closeModal('edit-course-modal');
+        loadCourses();
+    } catch (error) {
+        console.error('Delete course error:', error);
+        showToast('Failed to delete course', 'error');
+    }
+}
+
+async function allocateStudents() {
+    openModal('allocate-students-modal');
+}
+
+async function loadAvailableStudents() {
+    const courseSelect = document.getElementById('allocate-course');
+    if (!courseSelect) return;
+    
+    const courseId = courseSelect.value;
+    if (!courseId) return;
+    
+    try {
+        // Get all users who are students
+        const usersResponse = await apiRequest('/api/admin/users/');
+        const students = usersResponse ? usersResponse.filter(user => user.role === 'student') : [];
+        
+        // Get enrolled students for this course
+        const enrollmentsResponse = await apiRequest(`/api/enrollments/?course=${courseId}`);
+        const enrolledStudentIds = new Set(enrollmentsResponse ? enrollmentsResponse.map(e => e.user_id) : []);
+        
+        const availableStudentsList = document.getElementById('available-students-list');
+        if (!availableStudentsList) return;
+        
+        const availableStudents = students.filter(student => !enrolledStudentIds.has(student.id));
+        
+        if (availableStudents.length > 0) {
+            const studentsHtml = availableStudents.map(student => `
+                <div class="student-item" data-id="${student.id}" onclick="toggleStudentSelection(${student.id})">
+                    <img src="${student.profile_picture || '/static/images/default-avatar.png'}" 
+                         alt="${escapeHtml(student.username)}"
+                         style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                    <div>
+                        <strong>${escapeHtml(student.first_name ? `${student.first_name} ${student.last_name}` : student.username)}</strong>
+                        <div style="font-size: 0.85rem; color: #718096;">${student.email}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            availableStudentsList.innerHTML = studentsHtml;
+        } else {
+            availableStudentsList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-users"></i>
+                    <p>No available students</p>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Failed to load available students:', error);
+        showToast('Failed to load available students', 'error');
+    }
+}
+
+function toggleStudentSelection(studentId) {
+    if (selectedStudents.has(studentId)) {
+        selectedStudents.delete(studentId);
+    } else {
+        selectedStudents.add(studentId);
+    }
+    
+    // Update UI
+    document.querySelectorAll('.student-item').forEach(item => {
+        const id = parseInt(item.dataset.id);
+        if (selectedStudents.has(id)) {
+            item.classList.add('selected');
+        } else {
+            item.classList.remove('selected');
+        }
+    });
+    
+    updateSelectedStudentsList();
+}
+
+function updateSelectedStudentsList() {
+    const selectedList = document.getElementById('selected-students-list');
+    if (!selectedList) return;
+    
+    if (selectedStudents.size > 0) {
+        const selectedItems = Array.from(selectedStudents).map(id => {
+            const studentItem = document.querySelector(`.student-item[data-id="${id}"]`);
+            return studentItem ? studentItem.outerHTML : '';
+        }).join('');
+        
+        selectedList.innerHTML = selectedItems;
+    } else {
+        selectedList.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-user-plus"></i>
+                <p>No students selected</p>
+            </div>
+        `;
+    }
+}
+
+function addSelectedStudents() {
+    // In a real implementation, this would move students from available to selected
+    // For now, we'll just update the selection
+    updateSelectedStudentsList();
+}
+
+function removeSelectedStudents() {
+    selectedStudents.clear();
+    updateSelectedStudentsList();
+}
+
+async function allocateSelectedStudents() {
+    const courseSelect = document.getElementById('allocate-course');
+    if (!courseSelect) return;
+    
+    const courseId = courseSelect.value;
+    
+    if (!courseId) {
+        showToast('Please select a course', 'warning');
+        return;
+    }
+    
+    if (selectedStudents.size === 0) {
+        showToast('Please select at least one student', 'warning');
+        return;
+    }
+    
+    try {
+        await apiRequest('/api/instructor/allocate-students/', 'POST', {
+            course_id: courseId,
+            student_ids: Array.from(selectedStudents)
+        });
+        
+        showToast('Students allocated successfully!', 'success');
+        closeModal('allocate-students-modal');
+        loadStudents();
+        
+    } catch (error) {
+        console.error('Allocate students error:', error);
+        showToast(error.message || 'Failed to allocate students', 'error');
+    }
+}
+
+async function unenrollStudent(enrollmentId) {
+    if (!confirm('Are you sure you want to unenroll this student?')) return;
+    
+    try {
+        await apiRequest(`/api/instructor/unenroll/${enrollmentId}/`, 'POST');
+        showToast('Student unenrolled successfully', 'success');
+        loadStudents();
+    } catch (error) {
+        console.error('Unenroll student error:', error);
+        showToast('Failed to unenroll student', 'error');
+    }
+}
+
+function openProfile() {
+    // Load profile data and open modal
+    openModal('profile-modal');
+}
+
+function openSettings() {
+    // Load settings data and open modal
+    openModal('settings-modal');
+}
+
+async function openNotifications() {
+    try {
+        const notificationsResponse = await apiRequest('/api/notifications/');
+        const notificationsList = document.getElementById('notifications-list');
+        
+        if (!notificationsList) return;
+        
+        if (notificationsResponse && notificationsResponse.results && notificationsResponse.results.length > 0) {
+            const notificationsHtml = notificationsResponse.results.map(notification => `
+                <div class="notification-item ${notification.is_read ? '' : 'unread'}" 
+                     style="padding: 1rem; border-bottom: 1px solid #E2E8F0; cursor: pointer; ${notification.is_read ? '' : 'background: #FAF5FF;'}">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 40px; height: 40px; border-radius: 8px; background: var(--purple-light); color: var(--primary-color); display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-${notification.notification_type === 'message' ? 'envelope' : notification.notification_type === 'announcement' ? 'bullhorn' : 'bell'}"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <strong>${escapeHtml(notification.title)}</strong>
+                            <p style="margin: 4px 0 0 0; color: #4A5568;">${escapeHtml(notification.message)}</p>
+                            <div style="font-size: 0.85rem; color: #718096; margin-top: 4px;">
+                                ${formatTimeAgo(notification.created_at)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            notificationsList.innerHTML = notificationsHtml;
+        } else {
+            notificationsList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-bell"></i>
+                    <p>No notifications</p>
+                </div>
+            `;
+        }
+        
+        openModal('notifications-modal');
+        
+    } catch (error) {
+        console.error('Failed to load notifications:', error);
+        showToast('Failed to load notifications', 'error');
+    }
+}
+
+async function loadNotificationsCount() {
+    try {
+        const response = await apiRequest('/api/notifications/unread_count/');
+        if (response) {
+            updateElementText('notification-badge', response.unread_count || 0);
+        }
+    } catch (error) {
+        console.error('Failed to load notifications count:', error);
+    }
+}
+
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'block';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+// Utility Functions
+function getLevelColor(level) {
+    const colors = {
+        'beginner': '#38A169',
+        'intermediate': '#D69E2E',
+        'advanced': '#E53E3E'
+    };
+    return colors[level] || '#6B46C1';
+}
+
+function getContentIconClass(type) {
+    const icons = {
+        'video': 'fa-video',
+        'document': 'fa-file-pdf',
+        'quiz': 'fa-question-circle',
+        'assignment': 'fa-tasks',
+        'article': 'fa-newspaper',
+        'link': 'fa-external-link-alt'
+    };
+    return icons[type] || 'fa-file';
+}
+
+function formatTimeAgo(dateString) {
+    if (!dateString) return 'Just now';
+    
+    const date = new Date(dateString);
+    const now = new Date();
+    const seconds = Math.floor((now - date) / 1000);
+    
+    if (seconds < 60) return 'Just now';
+    
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days}d ago`;
+    
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months}mo ago`;
+    
+    return date.toLocaleDateString();
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Invalid Date';
+    
+    return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+    });
+}
+
+function initializeCharts() {
+    // Initialize Chart.js if available
+    if (typeof Chart !== 'undefined') {
+        // Progress chart
+        const progressCanvas = document.getElementById('progress-chart');
+        if (progressCanvas) {
+            const progressCtx = progressCanvas.getContext('2d');
+            chartInstances.progress = new Chart(progressCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'In Progress', 'Not Started'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#38A169', '#D69E2E', '#CBD5E0']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+        
+        // Enrollment chart
+        const enrollmentCanvas = document.getElementById('enrollment-chart');
+        if (enrollmentCanvas) {
+            const enrollmentCtx = enrollmentCanvas.getContext('2d');
+            chartInstances.enrollment = new Chart(enrollmentCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Enrollments',
+                        data: [],
+                        borderColor: '#6B46C1',
+                        backgroundColor: 'rgba(107, 70, 193, 0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    }
+}
+
+function updateCharts(data) {
+    if (chartInstances.progress && data.progress_distribution) {
+        chartInstances.progress.data.datasets[0].data = [
+            data.progress_distribution.completed || 0,
+            data.progress_distribution.in_progress || 0,
+            data.progress_distribution.not_started || 0
+        ];
+        chartInstances.progress.update();
+    }
+    
+    if (chartInstances.enrollment && data.enrollment_trend) {
+        chartInstances.enrollment.data.labels = data.enrollment_trend.map(item => item.date);
+        chartInstances.enrollment.data.datasets[0].data = data.enrollment_trend.map(item => item.count);
+        chartInstances.enrollment.update();
+    }
+}
+
+function clearUploadForm() {
+    const uploadForm = document.getElementById('content-upload-form');
+    if (uploadForm) {
+        uploadForm.reset();
+        toggleUrlField();
+    }
+}
+
+function clearAnnouncementForm() {
+    const announcementForm = document.getElementById('announcement-form');
+    if (announcementForm) {
+        announcementForm.reset();
+    }
+}
+
+function refreshDashboard() {
+    loadDashboardData();
+    showToast('Dashboard refreshed', 'success');
+}
+
+async function logout() {
+    if (confirm('Are you sure you want to logout?')) {
+        try {
+            await apiRequest('/api/logout/', 'POST');
+        } finally {
+            window.location.href = '/logout/';
+        }
+    }
+}
+
+// API Request Wrapper
+async function apiRequest(endpoint, method = 'GET', data = null, isFormData = false) {
+    const headers = {};
+    let body = null;
+    
+    if (!isFormData && data) {
+        headers['Content-Type'] = 'application/json';
+        headers['X-CSRFToken'] = getCSRFToken();
+        body = JSON.stringify(data);
+    } else if (isFormData) {
+        // For FormData, we don't set Content-Type, browser will set it with boundary
+        headers['X-CSRFToken'] = getCSRFToken();
+        body = data; // FormData object
+    } else {
+        headers['X-CSRFToken'] = getCSRFToken();
+    }
+    
+    const config = {
+        method: method,
+        headers: headers,
+        credentials: 'same-origin'
+    };
+    
+    if (body) {
+        config.body = body;
+    }
+    
+    try {
+        const response = await fetch(endpoint, config);
+        
+        if (response.status === 401) {
+            window.location.href = '/';
+            return null;
+        }
+        
+        // Try to parse response as JSON
+        const responseText = await response.text();
+        let responseData;
+        
+        try {
+            responseData = JSON.parse(responseText);
+        } catch (e) {
+            console.warn('Response is not valid JSON:', responseText.substring(0, 200));
+            responseData = { error: 'Invalid response from server' };
+        }
+        
+        if (!response.ok) {
+            // Try to extract error message from various possible locations
+            const errorMsg = responseData.detail || 
+                           responseData.error || 
+                           responseData.message || 
+                           (responseData.details ? JSON.stringify(responseData.details) : null) ||
+                           `HTTP ${response.status}: ${response.statusText}`;
+            throw new Error(errorMsg);
+        }
+        
+        return responseData;
+        
+    } catch (error) {
+        console.error('API request failed:', error);
+        throw error;
+    }
+}
+
+function getCSRFToken() {
+    // First try to get from meta tag
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta) {
+        return csrfMeta.getAttribute('content');
+    }
+    
+    // Try to get from hidden input
+    const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (csrfInput) {
+        return csrfInput.value;
+    }
+    
+    // Fallback to cookie method
+    const name = 'csrftoken';
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showToast(message, type = 'info') {
+    // Create toast element
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 1rem;
+        background: ${type === 'success' ? '#38A169' : 
+                    type === 'error' ? '#E53E3E' : 
+                    type === 'warning' ? '#D69E2E' : '#6B46C1'};
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 300px;
+        max-width: 400px;
+        animation: slideIn 0.3s ease;
+    `;
+    
+    toast.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 
+                        type === 'error' ? 'fa-exclamation-circle' : 
+                        type === 'warning' ? 'fa-exclamation-triangle' : 
+                        'fa-info-circle'}" style="font-size: 1.2rem;"></i>
+            <span>${escapeHtml(message)}</span>
+        </div>
+        <button onclick="this.parentElement.remove()" style="background: none; border: none; color: white; cursor: pointer;">
+            <i class="fas fa-times"></i>
+        </button>
+    `;
+    
+    // Add to body
+    document.body.appendChild(toast);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (toast.parentElement) {
+            toast.remove();
+        }
+    }, 5000);
+}
+
+// Add CSS for toast animation
+const toastStyle = document.createElement('style');
+toastStyle.textContent = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+`;
+document.head.appendChild(toastStyle);
+
+// Other feature functions
+function viewCourseDetails(courseId) {
+    showToast('View course details feature coming soon', 'info');
+}
+
+function viewStudentProgress(userId, courseId) {
+    showToast('View student progress feature coming soon', 'info');
+}
+
+function addCourseContent() {
+    showTab('content');
+}
+
+function reorderContent() {
+    showToast('Reorder content feature coming soon', 'info');
+}
+
+function editContent(contentId) {
+    showToast('Edit content feature coming soon', 'info');
+}
+
+function viewContent(contentId) {
+    showToast('View content feature coming soon', 'info');
+}
+
+function deleteContent(contentId) {
+    if (confirm('Are you sure you want to delete this content?')) {
+        showToast('Delete content feature coming soon', 'info');
+    }
+}
+
+function exportStudentData() {
+    showToast('Export student data feature coming soon', 'info');
+}
+
+function createAnnouncement() {
+    showTab('announcements');
+}
+
+function editAnnouncement(announcementId) {
+    showToast('Edit announcement feature coming soon', 'info');
+}
+
+function deleteAnnouncement(announcementId) {
+    if (confirm('Are you sure you want to delete this announcement?')) {
+        showToast('Delete announcement feature coming soon', 'info');
+    }
+}
+
+function searchCourses() {
+    showToast('Search courses feature coming soon', 'info');
+}
+
+function searchAvailableStudents() {
+    showToast('Search students feature coming soon', 'info');
+}
+</script>
+
+<!-- Add Chart.js for analytics charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{% endblock %}

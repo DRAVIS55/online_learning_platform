@@ -1,0 +1,9 @@
+INFO 2025-12-23 08:41:01,633 autoreload 23479 140504204378368 Watching for file changes with StatReloader
+INFO 2025-12-23 08:43:11,553 autoreload 23479 140504204378368 /home/dravis/Public/cdam/cdam_platform/cdam_platform/settings.py changed, reloading.
+INFO 2025-12-23 08:43:12,052 autoreload 24308 139674114982144 Watching for file changes with StatReloader
+INFO 2025-12-23 08:50:33,260 autoreload 27624 140287198589184 Watching for file changes with StatReloader
+INFO 2025-12-23 08:53:38,097 autoreload 28967 140346948288768 Watching for file changes with StatReloader
+INFO 2025-12-23 08:54:28,170 autoreload 28967 140346948288768 /home/dravis/Public/cdam/cdam_platform/core/urls.py changed, reloading.
+INFO 2025-12-23 08:54:28,726 autoreload 29319 139916022870272 Watching for file changes with StatReloader
+INFO 2025-12-23 08:58:17,955 autoreload 31094 139886701216000 Watching for file changes with StatReloader
+INFO 2025-12-23 09:04:29,384 autoreload 31094 139886701216000 /home/dravis/Public/cdam/cdam_platform/cdam_platform/settings.py changed, reloading.

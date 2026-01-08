@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIDAM - Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --cidam-primary: #6a11cb;
+            --cidam-secondary: #8a2be2;
+            --cidam-dark: #4b0082;
+            --cidam-light: #e6d4f7;
+            --cidam-gradient: linear-gradient(135deg, var(--cidam-primary) 0%, var(--cidam-secondary) 100%);
+            --cidam-gradient-hover: linear-gradient(135deg, var(--cidam-dark) 0%, var(--cidam-primary) 100%);
+        }
+        
+        body {
+            background: var(--cidam-gradient);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+        }
+        
+        .login-header {
+            background: var(--cidam-gradient);
+            color: white;
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .login-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            animation: float 20s linear infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .logo {
+            font-size: 2.8rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .login-body {
+            padding: 2rem;
+            position: relative;
+        }
+        
+        .form-floating > .form-control,
+        .form-floating > .form-control-plaintext {
+            padding: 1rem 0.75rem;
+        }
+        
+        .form-floating > label {
+            padding: 1rem 0.75rem;
+        }
+        
+        .form-control:focus {
+            border-color: var(--cidam-primary);
+            box-shadow: 0 0 0 0.25rem rgba(106, 17, 203, 0.25);
+        }
+        
+        .btn-cidam {
+            background: var(--cidam-gradient);
+            border: none;
+            color: white;
+            padding: 0.75rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .btn-cidam:hover {
+            background: var(--cidam-gradient-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(106, 17, 203, 0.3);
+        }
+        
+        .btn-cidam:active {
+            transform: translateY(0);
+        }
+        
+        .btn-link-cidam {
+            color: var(--cidam-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-link-cidam:hover {
+            color: var(--cidam-dark);
+            text-decoration: underline;
+        }
+        
+        .password-toggle {
+            cursor: pointer;
+            color: var(--cidam-primary);
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        
+        .alert-purple {
+            background: rgba(106, 17, 203, 0.1);
+            border: 1px solid var(--cidam-primary);
+            color: var(--cidam-dark);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        
+        .remember-me input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--cidam-primary);
+        }
+        
+        .login-footer {
+            text-align: center;
+            padding: 1.5rem;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .form-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .form-section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .back-btn {
+            color: var(--cidam-primary);
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        
+        .back-btn:hover {
+            text-decoration: underline;
+        }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .spinner-border {
+            color: var(--cidam-primary);
+        }
+        
+        .success-icon {
+            color: #28a745;
+            font-size: 3rem;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .error-icon {
+            color: #dc3545;
+            font-size: 3rem;
+            text-align: center;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <div class="logo">CIDAM</div>
+            <div class="subtitle">Center for Data Analytics and Modelling</div>
+        </div>
+        
+        <div class="login-body">
+            <!-- Messages Display -->
+            <div id="messages-container">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show {% if message.tags == 'success' %}alert-purple{% endif %}" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            
+            <!-- Login Form -->
+            <div id="login-section" class="form-section {% if not reset_mode %}active{% endif %}">
+                <h3 class="text-center mb-4" style="color: var(--cidam-dark);">Welcome Back</h3>
+                
+                <form id="login-form">
+                    <div class="form-floating mb-3">
+                        <input type="text" class="form-control" id="username" name="username" placeholder="Username or Email" required>
+                        <label for="username"><i class="fas fa-user me-2"></i>Username or Email</label>
+                    </div>
+                    
+                    <div class="form-floating mb-3 position-relative">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Password" required>
+                        <label for="password"><i class="fas fa-lock me-2"></i>Password</label>
+                        <span class="password-toggle" onclick="togglePassword('password')">
+                            <i class="fas fa-eye"></i>
+                        </span>
+                    </div>
+                    
+                    <div class="remember-me">
+                        <input type="checkbox" id="remember-me" name="remember_me">
+                        <label for="remember-me">Remember me</label>
+                    </div>
+                    
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-cidam" id="login-btn">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                    </div>
+                    
+                    <div class="text-center">
+                        <a href="#" class="btn-link-cidam" onclick="showResetRequest()">
+                            <i class="fas fa-key me-1"></i>Forgot Password?
+                        </a>
+                    </div>
+                </form>
+                
+                <div class="loading-spinner" id="login-spinner">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Logging in...</p>
+                </div>
+            </div>
+            
+            <!-- Reset Request Form -->
+            <div id="reset-request-section" class="form-section">
+                <h3 class="text-center mb-4" style="color: var(--cidam-dark);">Reset Password</h3>
+                <p class="text-center mb-4">Enter your email address and we'll send you reset instructions.</p>
+                
+                <form id="reset-request-form">
+                    <div class="form-floating mb-4">
+                        <input type="email" class="form-control" id="reset-email" name="email" placeholder="Email Address" required>
+                        <label for="reset-email"><i class="fas fa-envelope me-2"></i>Email Address</label>
+                    </div>
+                    
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-cidam" id="reset-request-btn">
+                            <i class="fas fa-paper-plane me-2"></i>Send Reset Link
+                        </button>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="button" class="back-btn" onclick="showLogin()">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Login
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="loading-spinner" id="reset-request-spinner">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Sending reset instructions...</p>
+                </div>
+                
+                <div id="reset-request-success" style="display: none;">
+                    <div class="success-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h4 class="text-center text-success">Check Your Email</h4>
+                    <p class="text-center" id="reset-success-message"></p>
+                    <div class="text-center mt-3">
+                        <button type="button" class="btn btn-outline-primary" onclick="showLogin()">
+                            Return to Login
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Reset Password Form -->
+            <div id="reset-password-section" class="form-section {% if reset_mode %}active{% endif %}">
+                <h3 class="text-center mb-4" style="color: var(--cidam-dark);">Set New Password</h3>
+                
+                <form id="reset-password-form">
+                    <input type="hidden" id="reset-uid" value="{{ reset_uid|default:'' }}">
+                    <input type="hidden" id="reset-token" value="{{ reset_token|default:'' }}">
+                    
+                    <div class="form-floating mb-3 position-relative">
+                        <input type="password" class="form-control" id="new-password1" name="password1" placeholder="New Password" required>
+                        <label for="new-password1"><i class="fas fa-lock me-2"></i>New Password</label>
+                        <span class="password-toggle" onclick="togglePassword('new-password1')">
+                            <i class="fas fa-eye"></i>
+                        </span>
+                    </div>
+                    
+                    <div class="form-floating mb-4 position-relative">
+                        <input type="password" class="form-control" id="new-password2" name="password2" placeholder="Confirm Password" required>
+                        <label for="new-password2"><i class="fas fa-lock me-2"></i>Confirm Password</label>
+                        <span class="password-toggle" onclick="togglePassword('new-password2')">
+                            <i class="fas fa-eye"></i>
+                        </span>
+                    </div>
+                    
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-cidam" id="reset-password-btn">
+                            <i class="fas fa-save me-2"></i>Reset Password
+                        </button>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="button" class="back-btn" onclick="showLogin()">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Login
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="loading-spinner" id="reset-password-spinner">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Resetting password...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="login-footer">
+            <p>&copy; {% now "Y" %} CIDAM. All rights reserved.</p>
+            <p class="mb-0"><small>v1.0.0</small></p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle password visibility
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        // Show/hide form sections
+        function showLogin() {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById('login-section').classList.add('active');
+        }
+        
+        function showResetRequest() {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById('reset-request-section').classList.add('active');
+        }
+        
+        function showResetPassword() {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById('reset-password-section').classList.add('active');
+        }
+        
+        // Show/hide loading spinner
+        function showLoading(spinnerId, buttonId) {
+            document.getElementById(spinnerId).style.display = 'block';
+            if (buttonId) {
+                document.getElementById(buttonId).disabled = true;
+            }
+        }
+        
+        function hideLoading(spinnerId, buttonId) {
+            document.getElementById(spinnerId).style.display = 'none';
+            if (buttonId) {
+                document.getElementById(buttonId).disabled = false;
+            }
+        }
+        
+        // Show message
+        function showMessage(type, message) {
+            const container = document.getElementById('messages-container');
+            const alertClass = type === 'error' ? 'alert-danger' : 'alert-success';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert ${alertClass} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            container.appendChild(alertDiv);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+        
+        // Handle login form submission
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('remember-me').checked;
+            
+            showLoading('login-spinner', 'login-btn');
+            
+            try {
+                const response = await fetch('', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: new URLSearchParams({
+                        'action': 'login',
+                        'username': username,
+                        'password': password,
+                        'remember_me': rememberMe
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    showMessage('error', data.message);
+                }
+            } catch (error) {
+                showMessage('error', 'Network error. Please try again.');
+            } finally {
+                hideLoading('login-spinner', 'login-btn');
+            }
+        });
+        
+        // Handle reset request form submission
+        document.getElementById('reset-request-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('reset-email').value;
+            
+            showLoading('reset-request-spinner', 'reset-request-btn');
+            
+            try {
+                const response = await fetch('', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: new URLSearchParams({
+                        'action': 'reset_request',
+                        'email': email
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show success message
+                    document.getElementById('reset-request-form').style.display = 'none';
+                    document.getElementById('reset-request-spinner').style.display = 'none';
+                    document.getElementById('reset-request-success').style.display = 'block';
+                    document.getElementById('reset-success-message').textContent = data.message;
+                } else {
+                    showMessage('error', data.message);
+                }
+            } catch (error) {
+                showMessage('error', 'Network error. Please try again.');
+            } finally {
+                hideLoading('reset-request-spinner', 'reset-request-btn');
+            }
+        });
+        
+        // Handle reset password form submission
+        document.getElementById('reset-password-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const uid = document.getElementById('reset-uid').value;
+            const token = document.getElementById('reset-token').value;
+            const password1 = document.getElementById('new-password1').value;
+            const password2 = document.getElementById('new-password2').value;
+            
+            // Validate passwords match
+            if (password1 !== password2) {
+                showMessage('error', 'Passwords do not match.');
+                return;
+            }
+            
+            // Validate password strength
+            if (password1.length < 8) {
+                showMessage('error', 'Password must be at least 8 characters long.');
+                return;
+            }
+            
+            showLoading('reset-password-spinner', 'reset-password-btn');
+            
+            try {
+                const response = await fetch('', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: new URLSearchParams({
+                        'action': 'reset_confirm',
+                        'uid': uid,
+                        'token': token,
+                        'password1': password1,
+                        'password2': password2
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('success', data.message);
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 2000);
+                } else {
+                    showMessage('error', data.message);
+                }
+            } catch (error) {
+                showMessage('error', 'Network error. Please try again.');
+            } finally {
+                hideLoading('reset-password-spinner', 'reset-password-btn');
+            }
+        });
+        
+        // Get CSRF token from cookies
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Auto-focus on username field
+        document.addEventListener('DOMContentLoaded', function() {
+            const usernameInput = document.getElementById('username');
+            if (usernameInput) {
+                usernameInput.focus();
+            }
+            
+            // If in reset mode, show reset password form
+            {% if reset_mode %}
+                showResetPassword();
+            {% endif %}
+        });
+    </script>
+</body>
+</html>

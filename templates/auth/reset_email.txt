@@ -1,0 +1,18 @@
+Hello {{ user.username }},
+
+You're receiving this email because you requested a password reset for your CIDAM account.
+
+Please click the link below to reset your password:
+
+{{ reset_url }}
+
+This link will expire in 24 hours.
+
+If you didn't request this password reset, please ignore this email or contact support if you have concerns.
+
+Best regards,
+The CIDAM Team
+
+---
+This is an automated message. Please do not reply to this email.
+© {% now "Y" %} CIDAM. All rights reserved.

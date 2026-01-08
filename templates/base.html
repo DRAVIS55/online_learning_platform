@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CDAM Learning Platform</title> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #6B46C1;
+            --secondary-color: #805AD5;
+            --accent-color: #9F7AEA;
+            --success-color: #38A169;
+            --warning-color: #D69E2E;
+            --danger-color: #E53E3E;
+            --dark-color: #2D3748;
+            --light-color: #F7FAFC;
+            --sidebar-width: 300px;
+            --progress-height: 6px;
+            --purple-light: #E9D8FD;
+            --purple-dark: #553C9A;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #FAF5FF;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        /* Authentication Check Styles */
+        #auth-check {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--purple-light) 0%, #ffffff 100%);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s ease;
+        }
+        
+        #auth-check.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .auth-check-content {
+            max-width: 500px;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #EDF2F7;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* CDAM Promotion Section */
+        .cdam-promotion {
+            background: linear-gradient(135deg, var(--primary-color), var(--purple-dark));
+            color: white;
+            padding: 3rem 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 25px rgba(107, 70, 193, 0.15);
+        }
+        
+        .cdam-promotion h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        
+        .feature-card {
+            background: rgba(255,255,255,0.15);
+            padding: 1.5rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .feature-card i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+        }
+        
+        /* Main Layout */
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--purple-dark));
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 20px rgba(107, 70, 193, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .logo i {
+            font-size: 2rem;
+            color: #E9D8FD;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+        
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .notification-badge {
+            background: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .container {
+            display: flex;
+            min-height: calc(100vh - 70px);
+        }
+        
+        .sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid #E2E8F0;
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.05);
+            background: linear-gradient(180deg, #ffffff 0%, #FAF5FF 100%);
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            background: var(--light-color);
+        }
+        
+        /* Course Registration */
+        .course-registration {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+            border: 1px solid #E2E8F0;
+        }
+        
+        .courses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .course-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(107, 70, 193, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .course-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 30px rgba(107, 70, 193, 0.15);
+        }
+        
+        .course-card.registered {
+            border-left: 5px solid var(--success-color);
+        }
+        
+        .course-header {
+            padding: 1.2rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .course-body {
+            padding: 1.5rem;
+        }
+        
+        .course-footer {
+            padding: 1rem 1.5rem;
+            background: #FAF5FF;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* Progress Tracking */
+        .progress-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+            border: 1px solid #E2E8F0;
+        }
+        
+        .progress-bar {
+            height: var(--progress-height);
+            background: #EDF2F7;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--secondary-color));
+            transition: width 0.5s ease;
+            border-radius: 6px;
+        }
+        
+        .progress-item {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        
+        /* Content Display */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(107, 70, 193, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 30px rgba(107, 70, 193, 0.15);
+        }
+        
+        .content-thumbnail {
+            height: 180px;
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+        }
+        
+        .content-info {
+            padding: 1.5rem;
+        }
+        
+        .content-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #718096;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .content-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            box-shadow: 0 4px 15px rgba(107, 70, 193, 0.2);
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--purple-dark), var(--secondary-color));
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(107, 70, 193, 0.3);
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+            box-shadow: 0 4px 15px rgba(56, 161, 105, 0.2);
+        }
+        
+        .btn-success:hover {
+            background: #2F855A;
+            transform: translateY(-3px);
+        }
+        
+        .btn-warning {
+            background: var(--warning-color);
+            color: #212529;
+            box-shadow: 0 4px 15px rgba(214, 158, 46, 0.2);
+        }
+        
+        .btn-warning:hover {
+            background: #B7791F;
+            transform: translateY(-3px);
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+            box-shadow: 0 4px 15px rgba(229, 62, 62, 0.2);
+        }
+        
+        .btn-danger:hover {
+            background: #C53030;
+            transform: translateY(-3px);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-3px);
+        }
+        
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(107, 70, 193, 0.3);
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 2rem;
+            position: relative;
+            animation: modalSlideIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(107, 70, 193, 0.2);
+            border: 1px solid #E2E8F0;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .close-modal {
+            position: absolute;
+            right: 1.2rem;
+            top: 1.2rem;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            background: #FAF5FF;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .close-modal:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: rotate(90deg);
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.85rem;
+            border: 1px solid #CBD5E0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: #F7FAFC;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
+            background: white;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #E2E8F0;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab {
+            padding: 0.85rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .tab:hover:not(.active) {
+            color: var(--secondary-color);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Messages */
+        .message-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            background: #FAF5FF;
+        }
+        
+        .message {
+            padding: 0.85rem;
+            margin-bottom: 0.85rem;
+            border-radius: 12px;
+            animation: messageFadeIn 0.3s ease;
+            max-width: 80%;
+        }
+        
+        @keyframes messageFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.sent {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 2px 10px rgba(107, 70, 193, 0.2);
+        }
+        
+        .message.received {
+            background: white;
+            border: 1px solid #E2E8F0;
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+            opacity: 0.8;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #E2E8F0;
+            }
+            
+            .courses-grid,
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .cdam-promotion {
+                padding: 2rem 1rem;
+            }
+            
+            .cdam-promotion h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-2 {
+            margin-bottom: 0.5rem;
+        }
+        
+        .mb-3 {
+            margin-bottom: 1rem;
+        }
+        
+        .mt-2 {
+            margin-top: 0.5rem;
+        }
+        
+        .mt-3 {
+            margin-top: 1rem;
+        }
+        
+        .d-flex {
+            display: flex;
+        }
+        
+        .align-center {
+            align-items: center;
+        }
+        
+        .justify-between {
+            justify-content: space-between;
+        }
+        
+        .gap-2 {
+            gap: 0.5rem;
+        }
+        
+        .w-100 {
+            width: 100%;
+        }
+        
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.3em 0.6em;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 8px;
+        }
+        
+        .badge-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .badge-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .badge-warning {
+            background-color: var(--warning-color);
+            color: #212529;
+        }
+        
+        .badge-info {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        /* Purple-themed elements */
+        .purple-bg {
+            background: var(--purple-light);
+        }
+        
+        .purple-text {
+            color: var(--primary-color);
+        }
+        
+        .gradient-border {
+            border: 2px solid transparent;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, var(--primary-color), var(--accent-color)) border-box;
+        }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+    
+    <!-- Include the main JavaScript -->
+     
+    <script>
+        // Global configuration
+        const API_BASE = "{% block api_base %}/api{% endblock %}";
+        
+        // Get CSRF token for Django
+        function getCSRFToken() {
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Base API request function
+        async function apiRequest(endpoint, method = 'GET', data = null) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            };
+            
+            // Add authorization token if available
+            // For Django REST Framework, use Token or Session authentication
+            const token = localStorage.getItem('auth_token');
+            if (token) {
+                // For Token authentication
+                headers['Authorization'] = `Token ${token}`;
+                // For DRF Token authentication (alternative)
+                // headers['Authorization'] = `Bearer ${token}`;
+            }
+            
+            const config = {
+                method: method,
+                headers: headers,
+                credentials: 'same-origin'  // This will include session cookies
+            };
+            
+            if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+                config.body = JSON.stringify(data);
+            }
+            
+            try {
+                const response = await fetch(`${endpoint}`, config);
+                
+                // Handle 401 Unauthorized (token expired)
+                if (response.status === 401) {
+                    localStorage.removeItem('auth_token');
+                    localStorage.removeItem('user_data');
+                    window.location.reload();
+                    return null;
+                }
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || errorData.detail || errorData.error || `HTTP ${response.status}`);
+                }
+                
+                // Handle 204 No Content
+                if (response.status === 204) {
+                    return { success: true };
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('API request failed:', error);
+                throw error;
+            }
+        }
+        
+        // Authentication functions
+        async function login(username, password) {
+            try {
+                const response = await apiRequest('/api/auth/login/', 'POST', {
+                    username: username,
+                    password: password
+                });
+                
+                if (response && (response.token || response.key)) {
+                    const token = response.token || response.key;
+                    localStorage.setItem('auth_token', token);
+                    
+                    // Get user data
+                    const userResponse = await apiRequest('/api/users/me/');
+                    if (userResponse) {
+                        localStorage.setItem('user_data', JSON.stringify(userResponse));
+                        return { token: token, user: userResponse };
+                    }
+                }
+                throw new Error('Invalid response from server');
+            } catch (error) {
+                console.error('Login failed:', error);
+                throw error;
+            }
+        }
+        
+        async function register(userData) {
+            try {
+                const response = await apiRequest('/api/auth/register/', 'POST', userData);
+                
+                if (response && (response.token || response.key)) {
+                    const token = response.token || response.key;
+                    localStorage.setItem('auth_token', token);
+                    
+                    // Get user data
+                    const userResponse = await apiRequest('/api/users/me/');
+                    if (userResponse) {
+                        localStorage.setItem('user_data', JSON.stringify(userResponse));
+                        return { token: token, user: userResponse };
+                    }
+                }
+                throw new Error('Invalid response from server');
+            } catch (error) {
+                console.error('Registration failed:', error);
+                throw error;
+            }
+        }
+        
+        async function logout() {
+            try {
+                await apiRequest('/api/logout/', 'POST');
+            } catch (error) {
+                console.error('Logout error:', error);
+            } finally {
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_data');
+                window.location.reload();
+            }
+        }
+        
+        // Check if user is authenticated
+        function isAuthenticated() {
+            return localStorage.getItem('auth_token') !== null;
+        }
+        
+        function getCurrentUser() {
+            const userData = localStorage.getItem('user_data');
+            return userData ? JSON.parse(userData) : null;
+        }
+        
+        // Toast notification system
+        function showToast(message, type = 'success') {
+            // Remove existing toasts
+            document.querySelectorAll('.toast').forEach(toast => toast.remove());
+            
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <div class="toast-content">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 
+                                  type === 'error' ? 'fa-exclamation-circle' : 
+                                  type === 'warning' ? 'fa-exclamation-triangle' : 
+                                  'fa-info-circle'}"></i>
+                    <span>${message}</span>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            // Add toast styles if not already present
+            if (!document.querySelector('#toast-styles')) {
+                const style = document.createElement('style');
+                style.id = 'toast-styles';
+                style.textContent = `
+                    .toast {
+                        position: fixed;
+                        top: 20px;
+                        right: 20px;
+                        background: white;
+                        padding: 1rem 1.5rem;
+                        border-radius: 8px;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                        display: flex;
+                        align-items: center;
+                        gap: 1rem;
+                        z-index: 9999;
+                        animation: slideIn 0.3s ease;
+                        max-width: 400px;
+                    }
+                    .toast-success {
+                        border-left: 4px solid var(--success-color);
+                        background: linear-gradient(135deg, #f0fff4, white);
+                    }
+                    .toast-error {
+                        border-left: 4px solid var(--danger-color);
+                        background: linear-gradient(135deg, #fff5f5, white);
+                    }
+                    .toast-warning {
+                        border-left: 4px solid var(--warning-color);
+                        background: linear-gradient(135deg, #fffaf0, white);
+                    }
+                    .toast-info {
+                        border-left: 4px solid var(--primary-color);
+                        background: linear-gradient(135deg, #faf5ff, white);
+                    }
+                    .toast-content {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.5rem;
+                        flex: 1;
+                    }
+                    .toast-content i {
+                        font-size: 1.2rem;
+                    }
+                    .toast-success .toast-content i { color: var(--success-color); }
+                    .toast-error .toast-content i { color: var(--danger-color); }
+                    .toast-warning .toast-content i { color: var(--warning-color); }
+                    .toast-info .toast-content i { color: var(--primary-color); }
+                    .toast-close {
+                        background: none;
+                        border: none;
+                        cursor: pointer;
+                        color: #718096;
+                        padding: 0.25rem;
+                        border-radius: 4px;
+                        transition: all 0.2s;
+                    }
+                    .toast-close:hover {
+                        background: rgba(0,0,0,0.05);
+                    }
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                    @keyframes slideOut {
+                        from { transform: translateX(0); opacity: 1; }
+                        to { transform: translateX(100%); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+            
+            document.body.appendChild(toast);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+        
+        // Debounce function for search
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return 'Invalid Date';
+            
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // Format time duration
+        function formatTime(minutes) {
+            if (!minutes || minutes === 0) return '0m';
+            if (minutes < 60) {
+                return `${Math.round(minutes)}m`;
+            }
+            const hours = Math.floor(minutes / 60);
+            const mins = Math.round(minutes % 60);
+            return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+        }
+        
+        // Format file size
+        function formatFileSize(bytes) {
+            if (!bytes || bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Validate email
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+        
+        // Validate password strength
+        function validatePassword(password) {
+            const minLength = 8;
+            const hasUpperCase = /[A-Z]/.test(password);
+            const hasLowerCase = /[a-z]/.test(password);
+            const hasNumbers = /\d/.test(password);
+            const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+            
+            return {
+                isValid: password.length >= minLength && hasUpperCase && hasLowerCase && hasNumbers,
+                minLength: password.length >= minLength,
+                hasUpperCase,
+                hasLowerCase,
+                hasNumbers,
+                hasSpecialChar
+            };
+        }
+        
+        // Copy to clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!', 'success');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                showToast('Failed to copy to clipboard', 'error');
+            });
+        }
+        
+        // Download file
+        function downloadFile(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+        
+        // Format currency
+        function formatCurrency(amount, currency = 'KSH') {
+            return new Intl.NumberFormat('en-KE', {
+                style: 'currency',
+                currency: currency
+            }).format(amount);
+        }
+        
+        // Capitalize first letter
+        function capitalizeFirstLetter(string) {
+            if (!string) return '';
+            return string.charAt(0).toUpperCase() + string.slice(1).toLowerCase();
+        }
+        
+        // Truncate text
+        function truncateText(text, maxLength = 100) {
+            if (!text) return '';
+            if (text.length <= maxLength) return text;
+            return text.substring(0, maxLength) + '...';
+        }
+        
+        // Parse query parameters
+        function getQueryParams() {
+            const params = {};
+            const queryString = window.location.search.substring(1);
+            const pairs = queryString.split('&');
+            
+            pairs.forEach(pair => {
+                const [key, value] = pair.split('=');
+                if (key) {
+                    params[decodeURIComponent(key)] = decodeURIComponent(value || '');
+                }
+            });
+            
+            return params;
+        }
+        
+        // Set query parameters
+        function setQueryParams(params) {
+            const queryString = Object.keys(params)
+                .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+                .join('&');
+            
+            const newUrl = window.location.pathname + (queryString ? `?${queryString}` : '');
+            window.history.pushState({}, '', newUrl);
+        }
+        
+        // Format percentage
+        function formatPercentage(value, decimals = 1) {
+            if (value === null || value === undefined) return '0%';
+            return `${parseFloat(value).toFixed(decimals)}%`;
+        }
+        
+        // Calculate progress percentage
+        function calculateProgress(completed, total) {
+            if (!total || total === 0) return 0;
+            return Math.round((completed / total) * 100);
+        }
+        
+        // Format course level color
+        function getLevelColor(level) {
+            if (!level) return 'var(--primary-color)';
+            switch(level.toLowerCase()) {
+                case 'beginner': return 'var(--success-color)';
+                case 'intermediate': return 'var(--warning-color)';
+                case 'advanced': return 'var(--danger-color)';
+                case 'expert': return 'var(--purple-dark)';
+                default: return 'var(--primary-color)';
+            }
+        }
+        
+        // Format course category icon
+        function getCategoryIcon(category) {
+            if (!category) return 'fa-book';
+            switch(category.toLowerCase()) {
+                case 'data analytics': return 'fa-chart-bar';
+                case 'machine learning': return 'fa-robot';
+                case 'artificial intelligence': return 'fa-brain';
+                case 'data visualization': return 'fa-chart-line';
+                case 'generative ai': return 'fa-magic';
+                case 'statistics': return 'fa-chart-pie';
+                case 'programming': return 'fa-code';
+                case 'mathematics': return 'fa-calculator';
+                default: return 'fa-book';
+            }
+        }
+        
+        // Get time ago
+        function getTimeAgo(dateString) {
+            if (!dateString) return 'Just now';
+            const date = new Date(dateString);
+            const now = new Date();
+            const seconds = Math.floor((now - date) / 1000);
+            
+            let interval = Math.floor(seconds / 31536000);
+            if (interval >= 1) return interval + ' year' + (interval > 1 ? 's' : '') + ' ago';
+            
+            interval = Math.floor(seconds / 2592000);
+            if (interval >= 1) return interval + ' month' + (interval > 1 ? 's' : '') + ' ago';
+            
+            interval = Math.floor(seconds / 86400);
+            if (interval >= 1) return interval + ' day' + (interval > 1 ? 's' : '') + ' ago';
+            
+            interval = Math.floor(seconds / 3600);
+            if (interval >= 1) return interval + ' hour' + (interval > 1 ? 's' : '') + ' ago';
+            
+            interval = Math.floor(seconds / 60);
+            if (interval >= 1) return interval + ' minute' + (interval > 1 ? 's' : '') + ' ago';
+            
+            return 'Just now';
+        }
+        
+        // Sort array by property
+        function sortArray(array, property, ascending = true) {
+            return [...array].sort((a, b) => {
+                let aValue = a[property];
+                let bValue = b[property];
+                
+                // Handle dates
+                if (property.includes('date') || property.includes('time')) {
+                    aValue = new Date(aValue);
+                    bValue = new Date(bValue);
+                }
+                
+                if (aValue < bValue) return ascending ? -1 : 1;
+                if (aValue > bValue) return ascending ? 1 : -1;
+                return 0;
+            });
+        }
+        
+        // Filter array by search term
+        function filterArray(array, searchTerm, properties = ['title', 'description', 'name']) {
+            if (!searchTerm) return array;
+            
+            const term = searchTerm.toLowerCase();
+            return array.filter(item => {
+                return properties.some(prop => {
+                    const value = item[prop];
+                    return value && value.toString().toLowerCase().includes(term);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
